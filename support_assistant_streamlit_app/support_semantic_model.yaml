@@ -1,0 +1,468 @@
+name: Support Hub Analytics
+description: |
+  Comprehensive semantic model for customer support analytics covering tickets, chats, 
+  call transcripts, and summarized records. Use with Cortex Analyst for text-to-SQL queries.
+  
+  Cortex Search Services Available:
+  - TICKET_SEARCH: Semantic search on support ticket descriptions
+  - CHAT_SEARCH: Semantic search on chat conversation messages  
+  - CX_SEARCH: Semantic search on translated call transcripts
+
+tables:
+  - name: SUPPORT_TICKETS
+    description: |
+      Customer support tickets with issue details, priority, status, and resolution metrics.
+      Use TICKET_SEARCH Cortex Search service for semantic similarity search on descriptions.
+    base_table:
+      database: SUPPORT_DB
+      schema: RAW
+      table: SUPPORT_TICKETS
+    
+    dimensions:
+      - name: ticket_id
+        description: Unique identifier for the ticket
+        expr: TICKET_ID
+        data_type: TEXT
+        unique: true
+        
+      - name: ticket_number
+        description: Human-readable ticket number (e.g., TKT-050001)
+        expr: TICKET_NUMBER
+        data_type: TEXT
+        
+      - name: subject
+        description: Brief subject/title of the support ticket
+        expr: SUBJECT
+        data_type: TEXT
+        
+      - name: description
+        description: Detailed description of the issue - searchable via TICKET_SEARCH Cortex Search
+        expr: DESCRIPTION
+        data_type: TEXT
+        
+      - name: priority
+        description: Ticket priority level (Critical, High, Medium, Low)
+        expr: PRIORITY
+        data_type: TEXT
+        sample_values:
+          - Critical
+          - High
+          - Medium
+          - Low
+        
+      - name: status
+        description: Current status of the ticket
+        expr: STATUS
+        data_type: TEXT
+        sample_values:
+          - New
+          - Open
+          - In Progress
+          - Pending Customer
+          - Resolved
+          - Closed
+        
+      - name: category
+        description: Self-reported category of the issue
+        expr: SELF_REPORTED_CATEGORY
+        data_type: TEXT
+        synonyms:
+          - issue type
+          - ticket type
+          - problem category
+        
+      - name: subcategory
+        description: Subcategory for more specific classification
+        expr: SUBCATEGORY
+        data_type: TEXT
+        
+      - name: product_affected
+        description: Product that is affected by the issue
+        expr: PRODUCT_AFFECTED
+        data_type: TEXT
+        synonyms:
+          - product
+          - product name
+          - affected product
+        
+      - name: assigned_agent
+        description: Support agent assigned to handle the ticket
+        expr: ASSIGNED_AGENT
+        data_type: TEXT
+        synonyms:
+          - agent
+          - agent name
+          - support rep
+        
+      - name: assigned_team
+        description: Team assigned to handle the ticket
+        expr: ASSIGNED_TEAM
+        data_type: TEXT
+        
+      - name: customer_name
+        description: Name of the customer who submitted the ticket
+        expr: CUSTOMER_NAME
+        data_type: TEXT
+        
+      - name: customer_company
+        description: Company of the customer
+        expr: CUSTOMER_COMPANY
+        data_type: TEXT
+        synonyms:
+          - company
+          - organization
+        
+      - name: customer_email
+        description: Email address of the customer
+        expr: CUSTOMER_EMAIL
+        data_type: TEXT
+    
+    time_dimensions:
+      - name: created_date
+        description: Date and time when the ticket was created
+        expr: CREATED_DATE
+        data_type: TIMESTAMP
+        
+      - name: updated_date
+        description: Date and time when the ticket was last updated
+        expr: UPDATED_DATE
+        data_type: TIMESTAMP
+        
+      - name: closed_date
+        description: Date and time when the ticket was closed
+        expr: CLOSED_DATE
+        data_type: TIMESTAMP
+    
+    measures:
+      - name: ticket_count
+        description: Total number of tickets
+        expr: COUNT(*)
+        data_type: NUMBER
+        default_aggregation: sum
+        synonyms:
+          - number of tickets
+          - total tickets
+          - how many tickets
+          - support issues
+          
+      - name: avg_resolution_time
+        description: Average time in hours to resolve tickets
+        expr: AVG(RESOLUTION_TIME_HOURS)
+        data_type: NUMBER
+        default_aggregation: avg
+        synonyms:
+          - average resolution time
+          - mean resolution time
+          
+      - name: total_resolution_time
+        description: Total resolution time in hours
+        expr: SUM(RESOLUTION_TIME_HOURS)
+        data_type: NUMBER
+        default_aggregation: sum
+        
+      - name: avg_first_response_time
+        description: Average time in hours for first response
+        expr: AVG(FIRST_RESPONSE_TIME_HOURS)
+        data_type: NUMBER
+        default_aggregation: avg
+        
+      - name: avg_satisfaction_score
+        description: Average customer satisfaction score (1-5)
+        expr: AVG(CUSTOMER_SATISFACTION_SCORE)
+        data_type: NUMBER
+        default_aggregation: avg
+        synonyms:
+          - average satisfaction
+          - csat score
+          - customer satisfaction
+          
+      - name: resolved_ticket_count
+        description: Number of resolved tickets
+        expr: COUNT(CASE WHEN STATUS IN ('Resolved', 'Closed') THEN 1 END)
+        data_type: NUMBER
+        default_aggregation: sum
+        
+      - name: open_ticket_count
+        description: Number of open tickets
+        expr: COUNT(CASE WHEN STATUS NOT IN ('Resolved', 'Closed') THEN 1 END)
+        data_type: NUMBER
+        default_aggregation: sum
+        
+      - name: critical_ticket_count
+        description: Number of critical priority tickets
+        expr: COUNT(CASE WHEN PRIORITY = 'Critical' THEN 1 END)
+        data_type: NUMBER
+        default_aggregation: sum
+
+  - name: CHAT_LOGS
+    description: |
+      Customer chat conversations with agents including resolution status and duration.
+      Use CHAT_SEARCH Cortex Search service for semantic similarity search on messages.
+    base_table:
+      database: SUPPORT_DB
+      schema: RAW
+      table: CHAT_LOGS
+    
+    dimensions:
+      - name: chat_id
+        description: Unique identifier for the chat session
+        expr: CHAT_ID
+        data_type: TEXT
+        unique: true
+        
+      - name: ticket_id
+        description: Related ticket ID if the chat is linked to a ticket
+        expr: TICKET_ID
+        data_type: TEXT
+        
+      - name: customer_name
+        description: Name of the customer in the chat
+        expr: CUSTOMER_NAME
+        data_type: TEXT
+        
+      - name: customer_email
+        description: Email of the customer
+        expr: CUSTOMER_EMAIL
+        data_type: TEXT
+        
+      - name: agent_name
+        description: Name of the support agent handling the chat
+        expr: AGENT_NAME
+        data_type: TEXT
+        synonyms:
+          - agent
+          - chat agent
+          - support rep
+        
+      - name: category
+        description: Self-reported category of the chat issue
+        expr: SELF_REPORTED_CATEGORY
+        data_type: TEXT
+        synonyms:
+          - chat category
+          - issue type
+        
+      - name: sentiment
+        description: Self-reported customer sentiment
+        expr: SELF_REPORTED_SENTIMENT
+        data_type: TEXT
+        sample_values:
+          - Positive
+          - Neutral
+          - Negative
+        
+      - name: resolution_status
+        description: Resolution status of the chat
+        expr: RESOLUTION_STATUS
+        data_type: TEXT
+        sample_values:
+          - Resolved
+          - Escalated
+          - Pending
+        synonyms:
+          - chat status
+          - outcome
+        
+      - name: product_mentioned
+        description: Product mentioned during the chat
+        expr: PRODUCT_MENTIONED
+        data_type: TEXT
+        synonyms:
+          - product
+          - product name
+        
+      - name: messages
+        description: Full chat conversation messages in JSON format - searchable via CHAT_SEARCH Cortex Search
+        expr: MESSAGES
+        data_type: TEXT
+    
+    time_dimensions:
+      - name: chat_timestamp
+        description: Date and time when the chat occurred
+        expr: CHAT_TIMESTAMP
+        data_type: TIMESTAMP
+        
+      - name: created_at
+        description: Record creation timestamp
+        expr: CREATED_AT
+        data_type: TIMESTAMP
+    
+    measures:
+      - name: chat_count
+        description: Total number of chats
+        expr: COUNT(*)
+        data_type: NUMBER
+        default_aggregation: sum
+        synonyms:
+          - number of chats
+          - total chats
+          - how many chats
+          
+      - name: avg_chat_duration
+        description: Average chat duration in minutes
+        expr: AVG(CHAT_DURATION_MINUTES)
+        data_type: NUMBER
+        default_aggregation: avg
+        synonyms:
+          - average duration
+          - mean chat time
+          
+      - name: total_chat_duration
+        description: Total chat duration in minutes
+        expr: SUM(CHAT_DURATION_MINUTES)
+        data_type: NUMBER
+        default_aggregation: sum
+        
+      - name: resolved_chat_count
+        description: Number of resolved chats
+        expr: COUNT(CASE WHEN RESOLUTION_STATUS = 'Resolved' THEN 1 END)
+        data_type: NUMBER
+        default_aggregation: sum
+        
+      - name: escalated_chat_count
+        description: Number of escalated chats
+        expr: COUNT(CASE WHEN RESOLUTION_STATUS = 'Escalated' THEN 1 END)
+        data_type: NUMBER
+        default_aggregation: sum
+        
+      - name: resolution_rate
+        description: Percentage of chats resolved
+        expr: ROUND(100.0 * COUNT(CASE WHEN RESOLUTION_STATUS = 'Resolved' THEN 1 END) / NULLIF(COUNT(*), 0), 2)
+        data_type: NUMBER
+        default_aggregation: avg
+
+  - name: SUMMARIZED_RECORDS
+    description: |
+      Summarized call transcripts with sentiment analysis, call categories, and AI-generated summaries.
+      Contains processed audio call data with translations, sentiment labels, and categorization.
+    base_table:
+      database: SUPPORT_DB
+      schema: RAW
+      table: SUMMARIZED_RECORDS
+    
+    dimensions:
+      - name: file_name
+        description: Audio file name identifier
+        expr: FILE_NAME
+        data_type: TEXT
+        unique: true
+        
+      - name: timestamp_granularity
+        description: Granularity of timestamp segmentation (speaker level)
+        expr: TIMESTAMP_GRANULARITY
+        data_type: TEXT
+        
+      - name: translated_text
+        description: English translation of the call transcript - searchable via CX_SEARCH Cortex Search
+        expr: TRANSLATED_TEXT
+        data_type: TEXT
+        
+      - name: sentiment_label
+        description: Overall sentiment of the call (positive, negative, neutral)
+        expr: SENTIMENT_LABEL
+        data_type: TEXT
+        sample_values:
+          - positive
+          - negative
+          - neutral
+        synonyms:
+          - sentiment
+          - customer mood
+          - call tone
+        
+      - name: call_category
+        description: Category of the call topic
+        expr: CALL_CATEGORY
+        data_type: TEXT
+        synonyms:
+          - category
+          - call type
+          - issue type
+        
+      - name: call_summary
+        description: AI-generated summary of the call
+        expr: CALL_SUMMARY
+        data_type: TEXT
+        synonyms:
+          - summary
+          - call notes
+    
+    time_dimensions:
+      - name: transcription_completed_at
+        description: Timestamp when transcription was completed
+        expr: TRANSCRIPTION_COMPLETED_AT
+        data_type: TIMESTAMP
+    
+    measures:
+      - name: call_count
+        description: Total number of calls
+        expr: COUNT(*)
+        data_type: NUMBER
+        default_aggregation: sum
+        synonyms:
+          - number of calls
+          - total calls
+          
+      - name: avg_audio_duration
+        description: Average audio duration in seconds
+        expr: AVG(AUDIO_DURATION)
+        data_type: NUMBER
+        default_aggregation: avg
+        synonyms:
+          - average call length
+          - mean duration
+          
+      - name: total_audio_duration
+        description: Total audio duration in seconds
+        expr: SUM(AUDIO_DURATION)
+        data_type: NUMBER
+        default_aggregation: sum
+        
+      - name: negative_call_count
+        description: Number of calls with negative sentiment
+        expr: COUNT(CASE WHEN SENTIMENT_LABEL = 'negative' THEN 1 END)
+        data_type: NUMBER
+        default_aggregation: sum
+        
+      - name: positive_call_count
+        description: Number of calls with positive sentiment
+        expr: COUNT(CASE WHEN SENTIMENT_LABEL = 'positive' THEN 1 END)
+        data_type: NUMBER
+        default_aggregation: sum
+
+  - name: TRANSLATED_RECORDS
+    description: |
+      Raw translated call transcripts from audio files. Contains full transcript text 
+      in both original language and English translation.
+      Use CX_SEARCH Cortex Search service for semantic similarity search on translated transcripts.
+    base_table:
+      database: SUPPORT_DB
+      schema: RAW
+      table: TRANSLATED_RECORDS
+    
+    dimensions:
+      - name: file_name
+        description: Audio file name identifier
+        expr: FILE_NAME
+        data_type: TEXT
+        unique: true
+        
+      - name: full_transcript
+        description: Full transcript in original language
+        expr: FULL_TRANSCRIPT
+        data_type: TEXT
+        
+      - name: translated_transcript
+        description: English translation of the full transcript - searchable via CX_SEARCH Cortex Search
+        expr: TRANSLATED_TRANSCRIPT
+        data_type: TEXT
+        synonyms:
+          - english transcript
+          - translation
+    
+    measures:
+      - name: transcript_count
+        description: Total number of transcripts
+        expr: COUNT(*)
+        data_type: NUMBER
+        default_aggregation: sum

@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Support Hub - Data Pipeline Design Document</title>
+  <style>
+    :root {
+      --snow-blue: #29B5E8;
+      --snow-dark: #11567F;
+      --snow-navy: #0D2B45;
+      --snow-light: #E8F7FC;
+      --snow-accent: #6EC8E4;
+      --bg-primary: #FAFCFE;
+      --bg-card: #FFFFFF;
+      --bg-code: #F1F5F9;
+      --text-primary: #1E293B;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+      --border: #E2E8F0;
+      --border-light: #F1F5F9;
+      --green: #10B981;
+      --green-light: #ECFDF5;
+      --amber: #F59E0B;
+      --amber-light: #FFFBEB;
+      --red: #EF4444;
+      --red-light: #FEF2F2;
+      --purple: #8B5CF6;
+      --purple-light: #F5F3FF;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+      --shadow-lg: 0 8px 24px rgba(0,0,0,0.08);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.7;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, var(--snow-navy) 0%, var(--snow-dark) 50%, #1A6B9C 100%);
+      color: #fff;
+      padding: 80px 40px 60px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -20%;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(41,181,232,0.15) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      bottom: -30%;
+      left: -10%;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(110,200,228,0.1) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+    .hero-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      margin-bottom: 24px;
+      backdrop-filter: blur(10px);
+    }
+    .hero-badge .dot {
+      width: 8px;
+      height: 8px;
+      background: var(--snow-blue);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .hero h1 {
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 16px;
+      letter-spacing: -0.5px;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, var(--snow-blue), var(--snow-accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p {
+      font-size: 17px;
+      line-height: 1.8;
+      color: rgba(255,255,255,0.8);
+      max-width: 780px;
+    }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 40px;
+    }
+
+    /* ── Navigation / TOC ── */
+    .toc-bar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 40px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+    .toc-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 12px 0;
+    }
+    .toc-inner::-webkit-scrollbar { display: none; }
+    .toc-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+    .toc-link:hover {
+      background: var(--snow-light);
+      color: var(--snow-dark);
+      border-color: var(--border);
+    }
+    .toc-link .num {
+      background: var(--bg-code);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 10px;
+    }
+    .toc-link:hover .num {
+      background: var(--snow-blue);
+      color: #fff;
+    }
+
+    /* ── Sections ── */
+    section {
+      padding: 60px 0;
+    }
+    section + section {
+      border-top: 1px solid var(--border-light);
+    }
+
+    h2 {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--snow-navy);
+      margin-bottom: 8px;
+      letter-spacing: -0.3px;
+    }
+    h2 .section-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--snow-blue), var(--snow-dark));
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 10px;
+      margin-right: 12px;
+      vertical-align: middle;
+    }
+    .section-subtitle {
+      color: var(--text-secondary);
+      font-size: 16px;
+      margin-bottom: 32px;
+      max-width: 700px;
+    }
+
+    h3 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 32px 0 16px;
+    }
+    h4 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--snow-dark);
+      margin: 24px 0 12px;
+    }
+
+    p {
+      margin-bottom: 16px;
+      color: var(--text-secondary);
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow 0.2s;
+    }
+    .card:hover {
+      box-shadow: var(--shadow-md);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .card-icon.blue { background: var(--snow-light); }
+    .card-icon.green { background: var(--green-light); }
+    .card-icon.amber { background: var(--amber-light); }
+    .card-icon.red { background: var(--red-light); }
+    .card-icon.purple { background: var(--purple-light); }
+    .card-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .card-desc {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    /* ── Grid layouts ── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .hero { padding: 50px 20px 40px; }
+      .hero h1 { font-size: 30px; }
+      .container { padding: 0 20px; }
+    }
+
+    /* ── Stat cards ── */
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--snow-dark);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .stat-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Tables ── */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 16px 0;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    thead th {
+      background: var(--bg-code);
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-light);
+      color: var(--text-secondary);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-code); }
+
+    /* ── Code / Diagram blocks ── */
+    .diagram-block {
+      background: var(--snow-navy);
+      color: #CBD5E1;
+      border-radius: var(--radius);
+      padding: 28px;
+      margin: 20px 0;
+      overflow-x: auto;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      box-shadow: var(--shadow-lg);
+    }
+    .diagram-block .highlight { color: var(--snow-blue); font-weight: 600; }
+    .diagram-block .green { color: #34D399; }
+    .diagram-block .amber { color: #FBBF24; }
+    .diagram-block .purple { color: #A78BFA; }
+    .diagram-block .red { color: #F87171; }
+    .diagram-block .dim { color: #64748B; }
+
+    code {
+      font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+      background: var(--bg-code);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 13px;
+      color: var(--snow-dark);
+      border: 1px solid var(--border-light);
+    }
+
+    /* ── Phase indicator ── */
+    .phase-bar {
+      display: flex;
+      gap: 4px;
+      margin: 24px 0;
+      padding: 4px;
+      background: var(--bg-code);
+      border-radius: var(--radius);
+    }
+    .phase-item {
+      flex: 1;
+      text-align: center;
+      padding: 14px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: all 0.2s;
+      cursor: default;
+    }
+    .phase-item .phase-name { display: block; font-size: 11px; margin-top: 4px; font-weight: 400; text-transform: none; letter-spacing: 0; color: inherit; opacity: 0.7; }
+    .phase-item.p1 { background: #DBEAFE; color: #1E40AF; }
+    .phase-item.p2 { background: #FEF3C7; color: #92400E; }
+    .phase-item.p3 { background: #D1FAE5; color: #065F46; }
+    .phase-item.p4 { background: #EDE9FE; color: #5B21B6; }
+    .phase-item.p5 { background: #FFE4E6; color: #9F1239; }
+    .phase-item.p6 { background: #E0F2FE; color: #0C4A6E; }
+
+    /* ── Pipeline flow (vertical step view) ── */
+    .flow-steps {
+      position: relative;
+      padding-left: 36px;
+      margin: 24px 0;
+    }
+    .flow-steps::before {
+      content: '';
+      position: absolute;
+      left: 15px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--snow-blue), var(--snow-accent), var(--green));
+    }
+    .flow-step {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .flow-step::before {
+      content: '';
+      position: absolute;
+      left: -28px;
+      top: 22px;
+      width: 12px;
+      height: 12px;
+      background: var(--snow-blue);
+      border: 3px solid var(--bg-primary);
+      border-radius: 50%;
+      box-shadow: 0 0 0 2px var(--snow-blue);
+    }
+    .flow-step .step-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--snow-blue);
+      margin-bottom: 4px;
+    }
+    .flow-step .step-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+    .flow-step .step-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    .flow-step .step-meta {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .flow-step .meta-tag {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+    .meta-tag.service { background: var(--snow-light); color: var(--snow-dark); }
+    .meta-tag.input { background: var(--amber-light); color: #92400E; }
+    .meta-tag.output { background: var(--green-light); color: #065F46; }
+
+    /* ── Badge / Tag ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge.blue { background: var(--snow-light); color: var(--snow-dark); }
+    .badge.green { background: var(--green-light); color: #065F46; }
+    .badge.amber { background: var(--amber-light); color: #92400E; }
+    .badge.purple { background: var(--purple-light); color: #5B21B6; }
+    .badge.red { background: var(--red-light); color: #991B1B; }
+
+    /* ── Lineage tree ── */
+    .lineage-tree {
+      font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      padding: 24px;
+      background: var(--bg-code);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .lineage-tree .src { color: var(--snow-dark); font-weight: 600; }
+    .lineage-tree .op { color: #6D28D9; font-weight: 500; }
+    .lineage-tree .tbl { color: #059669; font-weight: 600; }
+    .lineage-tree .svc { color: #D97706; font-weight: 600; }
+    .lineage-tree .agent { color: #DC2626; font-weight: 600; }
+
+    /* ── Architecture diagram (styled) ── */
+    .arch-layer {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 12px;
+      position: relative;
+      box-shadow: var(--shadow-sm);
+    }
+    .arch-layer .layer-label {
+      position: absolute;
+      top: -10px;
+      left: 20px;
+      background: var(--bg-card);
+      padding: 0 10px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .arch-layer .layer-label.blue { color: var(--snow-dark); }
+    .arch-layer .layer-label.green { color: #059669; }
+    .arch-layer .layer-label.amber { color: #D97706; }
+    .arch-layer .layer-label.purple { color: #7C3AED; }
+    .arch-layer .layer-label.red { color: #DC2626; }
+    .arch-layer .layer-label.cyan { color: #0891B2; }
+    .arch-items {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .arch-item {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 18px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      min-width: 120px;
+    }
+    .arch-item .item-icon { font-size: 22px; display: block; margin-bottom: 6px; }
+    .arch-item .item-name { font-weight: 600; color: var(--text-primary); }
+    .arch-item .item-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .arch-arrow {
+      text-align: center;
+      padding: 8px 0;
+      color: var(--text-muted);
+      font-size: 20px;
+    }
+
+    /* ── Search service cards ── */
+    .search-card {
+      border-left: 4px solid var(--snow-blue);
+    }
+    .search-card.chat { border-left-color: var(--green); }
+    .search-card.call { border-left-color: var(--amber); }
+    .search-card.doc { border-left-color: var(--purple); }
+
+    /* ── Tool routing ── */
+    .tool-route {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--bg-code);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .tool-route .query { color: var(--text-secondary); flex: 1; }
+    .tool-route .arrow { color: var(--text-muted); }
+    .tool-route .tool { font-weight: 600; color: var(--snow-dark); white-space: nowrap; }
+
+    /* ── JSON output ── */
+    .json-block {
+      background: #1E293B;
+      color: #E2E8F0;
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      font-family: 'SF Mono', Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-x: auto;
+      margin: 12px 0;
+    }
+    .json-block .key { color: #7DD3FC; }
+    .json-block .str { color: #86EFAC; }
+    .json-block .num { color: #FDE68A; }
+
+    /* ── Security diagram ── */
+    .security-tree {
+      padding: 24px;
+      background: var(--bg-code);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      font-family: 'SF Mono', Consolas, monospace;
+      font-size: 13px;
+      line-height: 2;
+    }
+    .security-tree .role { color: var(--snow-dark); font-weight: 700; }
+    .security-tree .grant { color: var(--text-secondary); }
+    .security-tree .obj { color: #059669; font-weight: 600; }
+
+    /* ── Footer ── */
+    .footer {
+      background: var(--snow-navy);
+      color: rgba(255,255,255,0.5);
+      text-align: center;
+      padding: 40px;
+      font-size: 13px;
+    }
+    .footer strong { color: rgba(255,255,255,0.8); }
+
+    /* ── Category detail table ── */
+    .detail-table td:first-child {
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      width: 180px;
+    }
+
+    /* ── SVG graph containers ── */
+    .svg-graph-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 16px;
+      overflow-x: auto;
+      box-shadow: var(--shadow-md);
+    }
+    .svg-graph-wrap svg { display: block; margin: 0 auto; }
+    .svg-graph-wrap svg text {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif;
+    }
+
+    /* ── Animated connector paths ── */
+    @keyframes flowDash {
+      to { stroke-dashoffset: -20; }
+    }
+    .flow-path {
+      stroke-dasharray: 6 4;
+      animation: flowDash 1.5s linear infinite;
+    }
+
+    /* ── Hero logo strip ── */
+    .hero-logos {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-top: 28px;
+      flex-wrap: wrap;
+    }
+    .hero-logo-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 8px 16px;
+      backdrop-filter: blur(10px);
+    }
+    .hero-logo-item svg { flex-shrink: 0; }
+    .hero-logo-item span {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.85);
+      white-space: nowrap;
+    }
+
+    /* ── Inline SVG icon in text ── */
+    .inline-logo {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    /* ── Architecture items with SVG ── */
+    .arch-item .item-svg-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 6px;
+    }
+
+    /* ── RBAC SVG ── */
+    .rbac-graph-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 8px;
+      overflow-x: auto;
+      box-shadow: var(--shadow-md);
+    }
+    .rbac-graph-wrap svg { display: block; margin: 0 auto; }
+    .rbac-graph-wrap svg text {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif;
+    }
+
+    /* ── Print-friendly ── */
+    @media print {
+      .toc-bar { display: none; }
+      .hero { padding: 30px; }
+      section { padding: 30px 0; }
+      .card, .arch-layer { break-inside: avoid; }
+      .flow-path { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ SVG SPRITE SHEET ═══════════════════════════ -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none;">
+  <!-- Snowflake Logo -->
+  <symbol id="logo-snowflake" viewBox="0 0 36 36">
+    <g fill="#29B5E8">
+      <rect x="16" y="2" width="4" height="32" rx="2"/>
+      <rect x="16" y="2" width="4" height="32" rx="2" transform="rotate(60 18 18)"/>
+      <rect x="16" y="2" width="4" height="32" rx="2" transform="rotate(120 18 18)"/>
+      <circle cx="18" cy="4" r="3"/><circle cx="18" cy="32" r="3"/>
+      <circle cx="5.86" cy="11" r="3"/><circle cx="30.14" cy="25" r="3"/>
+      <circle cx="5.86" cy="25" r="3"/><circle cx="30.14" cy="11" r="3"/>
+      <circle cx="9.5" cy="5.5" r="2"/><circle cx="26.5" cy="30.5" r="2"/>
+      <circle cx="9.5" cy="30.5" r="2"/><circle cx="26.5" cy="5.5" r="2"/>
+    </g>
+  </symbol>
+  <!-- GitHub Logo -->
+  <symbol id="logo-github" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+  </symbol>
+  <!-- Streamlit Logo -->
+  <symbol id="logo-streamlit" viewBox="0 0 24 24">
+    <path fill="#FF4B4B" d="M12 1.27L1.5 17.73h21L12 1.27z"/>
+    <path fill="#BD4043" d="M12 1.27L1.5 17.73h10.5V1.27z" opacity="0.6"/>
+    <path fill="#7D353B" d="M12 9.5l-6.5 8.23H12V9.5z" opacity="0.3"/>
+  </symbol>
+  <!-- Cortex AI (Brain) -->
+  <symbol id="logo-cortex" viewBox="0 0 24 24">
+    <path fill="#F59E0B" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" opacity="0.15"/>
+    <path fill="none" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round" d="M12 6v3m0 6v3m-4.24-9.24l2.12 2.12m4.24 4.24l2.12 2.12m0-8.48l-2.12 2.12m-4.24 4.24l-2.12 2.12M6 12h3m6 0h3"/>
+    <circle fill="#F59E0B" cx="12" cy="12" r="2.5"/>
+  </symbol>
+  <!-- AWS S3 -->
+  <symbol id="logo-s3" viewBox="0 0 24 24">
+    <path fill="#569A31" d="M12 2L3 7v10l9 5 9-5V7l-9-5z" opacity="0.15"/>
+    <path fill="none" stroke="#569A31" stroke-width="1.5" stroke-linejoin="round" d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/>
+    <path fill="none" stroke="#569A31" stroke-width="1.5" d="M3 7l9 5 9-5M12 12v10"/>
+    <circle fill="#569A31" cx="12" cy="9" r="1.5"/>
+  </symbol>
+  <!-- Table icon -->
+  <symbol id="icon-table" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="1.5"/>
+    <line x1="3" y1="14" x2="21" y2="14" stroke="currentColor" stroke-width="1.5"/>
+    <line x1="9" y1="4" x2="9" y2="20" stroke="currentColor" stroke-width="1.5"/>
+  </symbol>
+  <!-- Stage icon -->
+  <symbol id="icon-stage" viewBox="0 0 24 24">
+    <ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M4 6v12c0 1.66 3.58 3 8 3s8-1.34 8-3V6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  </symbol>
+  <!-- Search icon -->
+  <symbol id="icon-search" viewBox="0 0 24 24">
+    <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <!-- Agent / Robot icon -->
+  <symbol id="icon-agent" viewBox="0 0 24 24">
+    <rect x="5" y="8" width="14" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="9.5" cy="14" r="1.5" fill="currentColor"/>
+    <circle cx="14.5" cy="14" r="1.5" fill="currentColor"/>
+    <line x1="12" y1="4" x2="12" y2="8" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="12" cy="3" r="1.5" fill="currentColor"/>
+    <line x1="2" y1="13" x2="5" y2="13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="19" y1="13" x2="22" y2="13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+  </symbol>
+  <!-- View icon -->
+  <symbol id="icon-view" viewBox="0 0 24 24">
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  </symbol>
+  <!-- Warehouse icon -->
+  <symbol id="icon-warehouse" viewBox="0 0 24 24">
+    <path d="M3 21V8l9-5 9 5v13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+    <rect x="7" y="13" width="4" height="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <rect x="13" y="13" width="4" height="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  </symbol>
+  <!-- Role / Shield icon -->
+  <symbol id="icon-role" viewBox="0 0 24 24">
+    <path d="M12 2L4 6v5c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V6l-8-4z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- Document / PDF icon -->
+  <symbol id="icon-pdf" viewBox="0 0 24 24">
+    <path d="M6 2h8l6 6v12a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <line x1="8" y1="13" x2="16" y2="13" stroke="currentColor" stroke-width="1.5"/>
+    <line x1="8" y1="17" x2="14" y2="17" stroke="currentColor" stroke-width="1.5"/>
+  </symbol>
+  <!-- Audio / Microphone icon -->
+  <symbol id="icon-audio" viewBox="0 0 24 24">
+    <rect x="9" y="2" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M5 10a7 7 0 0014 0" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <line x1="12" y1="17" x2="12" y2="21" stroke="currentColor" stroke-width="1.5"/>
+    <line x1="8" y1="21" x2="16" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+  </symbol>
+  <!-- CSV / Spreadsheet icon -->
+  <symbol id="icon-csv" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="1.2"/>
+    <line x1="3" y1="15" x2="21" y2="15" stroke="currentColor" stroke-width="1.2"/>
+    <line x1="9" y1="3" x2="9" y2="21" stroke="currentColor" stroke-width="1.2"/>
+    <line x1="15" y1="3" x2="15" y2="21" stroke="currentColor" stroke-width="1.2"/>
+  </symbol>
+  <!-- Integration / Link icon -->
+  <symbol id="icon-integration" viewBox="0 0 24 24">
+    <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+  </symbol>
+  <!-- Snowpipe / Pipe icon -->
+  <symbol id="icon-pipe" viewBox="0 0 24 24">
+    <path d="M4 4h4v6H4zM16 4h4v6h-4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M8 7h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M12 10v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M7 14l5 6 5-6H7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="12" cy="17" r="1" fill="currentColor"/>
+  </symbol>
+  <!-- SQS / Queue / Notification icon -->
+  <symbol id="icon-sqs" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M3 9h18M3 13h18M3 17h18" fill="none" stroke="currentColor" stroke-width="1" opacity="0.4"/>
+    <circle cx="19" cy="5" r="4" fill="#FF9900" stroke="none"/>
+    <path d="M17.5 5l1 1 2-2" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<!-- ═══════════════════════════════ HERO ═══════════════════════════════ -->
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge"><span class="dot"></span> Snowflake Cortex AI</div>
+    <h1>Support Hub <span>Data Pipeline Design</span></h1>
+    <p>End-to-end design of the data pipeline powering the Support Hub application. Covers every Snowflake service, Cortex AI function, and data transformation from raw multimodal ingestion to AI-enriched, searchable outputs served through Streamlit.</p>
+    <div class="hero-logos">
+      <div class="hero-logo-item">
+        <svg width="24" height="24"><use href="#logo-snowflake"/></svg>
+        <span>Snowflake</span>
+      </div>
+      <div class="hero-logo-item">
+        <svg width="22" height="22"><use href="#logo-cortex"/></svg>
+        <span>Cortex AI</span>
+      </div>
+      <div class="hero-logo-item">
+        <svg width="20" height="20" style="color:#fff;"><use href="#logo-github"/></svg>
+        <span>GitHub</span>
+      </div>
+      <div class="hero-logo-item">
+        <svg width="20" height="20"><use href="#logo-streamlit"/></svg>
+        <span>Streamlit</span>
+      </div>
+      <div class="hero-logo-item">
+        <svg width="20" height="20"><use href="#logo-s3"/></svg>
+        <span>AWS S3</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════ TOC BAR ═══════════════════════════════ -->
+<nav class="toc-bar">
+  <div class="toc-inner">
+    <a href="#overview" class="toc-link"><span class="num">1</span> Overview</a>
+    <a href="#architecture" class="toc-link"><span class="num">2</span> Architecture</a>
+    <a href="#sources" class="toc-link"><span class="num">3</span> Sources</a>
+    <a href="#pipeline1" class="toc-link"><span class="num">4</span> CSV Ingestion</a>
+    <a href="#pipeline2" class="toc-link"><span class="num">5</span> Audio AI</a>
+    <a href="#pipeline3" class="toc-link"><span class="num">6</span> Doc Parsing</a>
+    <a href="#pipeline4" class="toc-link"><span class="num">7</span> Search Index</a>
+    <a href="#pipeline5" class="toc-link"><span class="num">8</span> Agent</a>
+    <a href="#pipeline6" class="toc-link"><span class="num">9</span> App Layer</a>
+    <a href="#lineage" class="toc-link"><span class="num">10</span> Lineage</a>
+    <a href="#services" class="toc-link"><span class="num">11</span> Services</a>
+    <a href="#security" class="toc-link"><span class="num">12</span> Security</a>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════ OVERVIEW ═══════════════════════════════ -->
+<section id="overview">
+  <div class="container">
+    <h2><span class="section-num">1</span> Pipeline Overview</h2>
+    <p class="section-subtitle">The Support Hub pipeline transforms raw multimodal customer support data (CSV, audio, PDF) into AI-enriched, searchable content served through an intelligent assistant.</p>
+
+    <!-- Phase bar -->
+    <div class="phase-bar">
+      <div class="phase-item p1">Phase 1<span class="phase-name">Ingest</span></div>
+      <div class="phase-item p2">Phase 2<span class="phase-name">Transform</span></div>
+      <div class="phase-item p3">Phase 3<span class="phase-name">Parse</span></div>
+      <div class="phase-item p4">Phase 4<span class="phase-name">Index</span></div>
+      <div class="phase-item p5">Phase 5<span class="phase-name">Orchestrate</span></div>
+      <div class="phase-item p6">Phase 6<span class="phase-name">Serve</span></div>
+    </div>
+
+    <!-- Key metrics -->
+    <div class="grid-4" style="margin-top:28px;">
+      <div class="stat-card">
+        <div class="stat-value">3</div>
+        <div class="stat-label">Data Sources</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">6</div>
+        <div class="stat-label">Cortex AI Functions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">4</div>
+        <div class="stat-label">Search Services</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">1</div>
+        <div class="stat-label">Cortex Agent</div>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-top:16px;">
+      <div class="stat-card">
+        <div class="stat-value">10</div>
+        <div class="stat-label">Pipeline Tables</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="font-size:18px;">arctic-embed-m-v1.5</div>
+        <div class="stat-label">Embedding Model</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="font-size:18px;">claude-3-5-sonnet</div>
+        <div class="stat-label">LLM Orchestration</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ ARCHITECTURE ═══════════════════════════════ -->
+<section id="architecture">
+  <div class="container">
+    <h2><span class="section-num">2</span> End-to-End Architecture</h2>
+    <p class="section-subtitle">Six-layer architecture from external sources through AI enrichment to application serving.</p>
+
+    <!-- Layer 1: External Sources -->
+    <div class="arch-layer">
+      <div class="layer-label blue">Layer 1 &mdash; External Sources</div>
+      <div class="arch-items" style="margin-top:8px;">
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="28" height="28"><use href="#logo-s3"/></svg></div>
+          <div class="item-name">S3 Bucket</div>
+          <div class="item-sub">hmukkisa-use1</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#3B82F6;"><use href="#icon-csv"/></svg></div>
+          <div class="item-name">CSV Files</div>
+          <div class="item-sub">Tickets &amp; Chats</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#F59E0B;"><use href="#icon-audio"/></svg></div>
+          <div class="item-name">Audio Files</div>
+          <div class="item-sub">WAV / MP3</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#8B5CF6;"><use href="#icon-pdf"/></svg></div>
+          <div class="item-name">PDF Documents</div>
+          <div class="item-sub">Manuals &amp; Guides</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-arrow">&#x25BC;</div>
+
+    <!-- Layer 1.5: Snowpipe Auto-Ingest -->
+    <div class="arch-layer">
+      <div class="layer-label" style="background:linear-gradient(135deg,#FF9900,#FF6600);color:#fff;">Auto-Ingest &mdash; Snowpipe + SQS Notifications</div>
+      <div class="arch-items" style="margin-top:8px;">
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#FF9900;"><use href="#icon-sqs"/></svg></div>
+          <div class="item-name">S3 Event</div>
+          <div class="item-sub">SQS Notification</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#06B6D4;"><use href="#icon-pipe"/></svg></div>
+          <div class="item-name">TICKETS_PIPE</div>
+          <div class="item-sub">CSV &rarr; Table</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#06B6D4;"><use href="#icon-pipe"/></svg></div>
+          <div class="item-name">CHATS_PIPE</div>
+          <div class="item-sub">CSV &rarr; Table</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#06B6D4;"><use href="#icon-pipe"/></svg></div>
+          <div class="item-name">AUDIO_PIPE</div>
+          <div class="item-sub">WAV &rarr; Stage</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#06B6D4;"><use href="#icon-pipe"/></svg></div>
+          <div class="item-name">DOCS_PIPE</div>
+          <div class="item-sub">PDF &rarr; Stage</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-arrow">&#x25BC;</div>
+
+    <!-- Layer 2: Snowflake Stages -->
+    <div class="arch-layer">
+      <div class="layer-label green">Layer 2 &mdash; Snowflake Stages</div>
+      <div class="arch-items" style="margin-top:8px;">
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#059669;"><use href="#icon-stage"/></svg></div>
+          <div class="item-name">DATA_STAGE</div>
+          <div class="item-sub">External (S3)</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#059669;"><use href="#icon-stage"/></svg></div>
+          <div class="item-name">CS_CALLS</div>
+          <div class="item-sub">Internal (Audio)</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#059669;"><use href="#icon-stage"/></svg></div>
+          <div class="item-name">CS_DOCS</div>
+          <div class="item-sub">Internal (PDFs)</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#059669;"><use href="#icon-stage"/></svg></div>
+          <div class="item-name">SUPPORT_HUB_STAGE</div>
+          <div class="item-sub">Internal (Models)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-arrow">&#x25BC;</div>
+
+    <!-- Layer 3: AI Processing -->
+    <div class="arch-layer">
+      <div class="layer-label amber">Layer 3 &mdash; Cortex AI Processing</div>
+      <div class="arch-items" style="margin-top:8px;">
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26"><use href="#logo-cortex"/></svg></div>
+          <div class="item-name">AI_TRANSCRIBE</div>
+          <div class="item-sub">Speech-to-Text</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26"><use href="#logo-cortex"/></svg></div>
+          <div class="item-name">AI_TRANSLATE</div>
+          <div class="item-sub">Multilingual</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26"><use href="#logo-cortex"/></svg></div>
+          <div class="item-name">AI_SENTIMENT</div>
+          <div class="item-sub">Tone Analysis</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26"><use href="#logo-cortex"/></svg></div>
+          <div class="item-name">AI_CLASSIFY</div>
+          <div class="item-sub">Zero-shot Labels</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26"><use href="#logo-cortex"/></svg></div>
+          <div class="item-name">AI_COMPLETE</div>
+          <div class="item-sub">Summarization</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26"><use href="#logo-cortex"/></svg></div>
+          <div class="item-name">AI_PARSE_DOCUMENT</div>
+          <div class="item-sub">PDF Extraction</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-arrow">&#x25BC;</div>
+
+    <!-- Layer 4: Tables -->
+    <div class="arch-layer">
+      <div class="layer-label purple">Layer 4 &mdash; Enriched Tables</div>
+      <div class="arch-items" style="margin-top:8px;">
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#8B5CF6;"><use href="#icon-table"/></svg></div>
+          <div class="item-name">SUPPORT_TICKETS</div>
+          <div class="item-sub">~100 rows</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#8B5CF6;"><use href="#icon-table"/></svg></div>
+          <div class="item-name">CHAT_LOGS</div>
+          <div class="item-sub">~100 rows</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#8B5CF6;"><use href="#icon-table"/></svg></div>
+          <div class="item-name">SUMMARIZED_RECORDS</div>
+          <div class="item-sub">~101 rows</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#8B5CF6;"><use href="#icon-view"/></svg></div>
+          <div class="item-name">PARSED_PDFS_FLATTENED</div>
+          <div class="item-sub">View (per-page)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-arrow">&#x25BC;</div>
+
+    <!-- Layer 5: Search + Agent -->
+    <div class="arch-layer">
+      <div class="layer-label red">Layer 5 &mdash; Cortex Search &amp; Agent</div>
+      <div class="arch-items" style="margin-top:8px;">
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#EF4444;"><use href="#icon-search"/></svg></div>
+          <div class="item-name">TICKET_SEARCH</div>
+          <div class="item-sub">Cortex Search</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#EF4444;"><use href="#icon-search"/></svg></div>
+          <div class="item-name">CHAT_SEARCH</div>
+          <div class="item-sub">Cortex Search</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#EF4444;"><use href="#icon-search"/></svg></div>
+          <div class="item-name">CX_SEARCH</div>
+          <div class="item-sub">Cortex Search</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#EF4444;"><use href="#icon-search"/></svg></div>
+          <div class="item-name">PDF_SEARCH</div>
+          <div class="item-sub">Cortex Search</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26" style="color:#EF4444;"><use href="#icon-agent"/></svg></div>
+          <div class="item-name">SUPPORT_HUB_AGENT</div>
+          <div class="item-sub">5 Tools</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-arrow">&#x25BC;</div>
+
+    <!-- Layer 6: Application -->
+    <div class="arch-layer">
+      <div class="layer-label cyan">Layer 6 &mdash; Streamlit Application</div>
+      <div class="arch-items" style="margin-top:8px;">
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26"><use href="#logo-streamlit"/></svg></div>
+          <div class="item-name">Home.py</div>
+          <div class="item-sub">Dashboard</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26"><use href="#logo-streamlit"/></svg></div>
+          <div class="item-name">1_Tickets.py</div>
+          <div class="item-sub">Ticket Explorer</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26"><use href="#logo-streamlit"/></svg></div>
+          <div class="item-name">2_Chats.py</div>
+          <div class="item-sub">Chat Explorer</div>
+        </div>
+        <div class="arch-item">
+          <div class="item-svg-icon"><svg width="26" height="26"><use href="#logo-streamlit"/></svg></div>
+          <div class="item-name">3_Assistant.py</div>
+          <div class="item-sub">AI Assistant</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ DATA SOURCES ═══════════════════════════════ -->
+<section id="sources">
+  <div class="container">
+    <h2><span class="section-num">3</span> Data Sources</h2>
+    <p class="section-subtitle">Four distinct data sources feed the pipeline, each requiring different ingestion and processing strategies.</p>
+
+    <div class="grid-2">
+      <!-- Source 1 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon blue">&#x1F4CB;</div>
+          <div>
+            <div class="card-title">Support Tickets</div>
+            <div class="card-desc">CSV with headers &middot; ~100 rows</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Location</td><td><code>@DATA_STAGE/data/support_tickets/</code></td></tr>
+            <tr><td>Target Table</td><td><code>SUPPORT_TICKETS</code></td></tr>
+            <tr><td>Load Method</td><td><code>COPY INTO</code> with <code>CSV_FORMAT</code></td></tr>
+            <tr><td>Key Fields</td><td>TICKET_ID, SUBJECT, DESCRIPTION, PRIORITY, STATUS, CUSTOMER_NAME</td></tr>
+          </table>
+        </div>
+        <p style="font-size:13px;">Structured metadata about each support issue: reporter, priority, assigned agent, resolution time, and satisfaction score. Primary dataset for analytics and text-to-SQL.</p>
+      </div>
+
+      <!-- Source 2 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon green">&#x1F4AC;</div>
+          <div>
+            <div class="card-title">Chat Logs</div>
+            <div class="card-desc">CSV with headers &middot; ~100 rows</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Location</td><td><code>@DATA_STAGE/data/chat_logs/</code></td></tr>
+            <tr><td>Target Table</td><td><code>CHAT_LOGS</code></td></tr>
+            <tr><td>Load Method</td><td><code>COPY INTO</code> with <code>CSV_FORMAT</code></td></tr>
+            <tr><td>Key Fields</td><td>CHAT_ID, CUSTOMER_NAME, AGENT_NAME, MESSAGES, RESOLUTION_STATUS</td></tr>
+          </table>
+        </div>
+        <p style="font-size:13px;">Complete chat sessions between customers and agents, including full message transcripts, duration, sentiment, and resolution outcome.</p>
+      </div>
+
+      <!-- Source 3 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon amber">&#x1F3A4;</div>
+          <div>
+            <div class="card-title">Audio Recordings</div>
+            <div class="card-desc">WAV / MP3 &middot; ~101 files</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Location</td><td><code>@DATA_STAGE/data/calls_data/</code></td></tr>
+            <tr><td>Staging</td><td>Copied to <code>@CS_CALLS</code> (internal)</td></tr>
+            <tr><td>Processing</td><td>Pipeline 2: 6-stage AI enrichment</td></tr>
+          </table>
+        </div>
+        <p style="font-size:13px;">Raw customer service call recordings. Binary audio that cannot be queried directly -- converted to searchable, enriched text through the audio AI pipeline.</p>
+      </div>
+
+      <!-- Source 4 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon purple">&#x1F4D1;</div>
+          <div>
+            <div class="card-title">PDF Documents</div>
+            <div class="card-desc">PDF &middot; ~70 files</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Location</td><td><code>@DATA_STAGE/data/parse_documents/</code></td></tr>
+            <tr><td>Staging</td><td>Copied to <code>@CS_DOCS</code> (internal)</td></tr>
+            <tr><td>Processing</td><td>Pipeline 3: AI_PARSE_DOCUMENT</td></tr>
+          </table>
+        </div>
+        <p style="font-size:13px;">Product documentation, troubleshooting guides, and support manuals. Extracted page-by-page to enable granular semantic search.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ PIPELINE 1 ═══════════════════════════════ -->
+<section id="pipeline1">
+  <div class="container">
+    <h2><span class="section-num">4</span> Pipeline 1: Structured Data Ingestion</h2>
+    <p class="section-subtitle">Load tabular CSV data into Snowflake tables for analytics and search.</p>
+
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="step-label">Source</div>
+        <div class="step-title">External Stage (DATA_STAGE)</div>
+        <div class="step-desc">S3 bucket accessed via <code>USE1_STORAGE1_INT</code> storage integration. Credential-free access through IAM role trust policy.</div>
+        <div class="step-meta">
+          <span class="meta-tag service">Storage Integration</span>
+          <span class="meta-tag input">CSV files</span>
+        </div>
+      </div>
+
+      <div class="flow-step" style="border-left-color:#FF9900;">
+        <div class="step-label" style="background:#FF9900;">Auto-Ingest</div>
+        <div class="step-title"><svg width="18" height="18" style="color:#FF9900;vertical-align:text-bottom;margin-right:4px;"><use href="#icon-sqs"/></svg>S3 &rarr; SQS &rarr; Snowpipe</div>
+        <div class="step-desc">When new CSV files land in S3, an <code>s3:ObjectCreated:*</code> event triggers an <strong>SQS notification</strong> to Snowflake. Snowpipe automatically executes <code>COPY INTO</code> using <code>CSV_FORMAT</code> with <code>MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE</code>. No manual loading required.</div>
+        <div class="step-meta">
+          <span class="meta-tag service" style="background:rgba(255,153,0,0.15);color:#FF9900;border-color:rgba(255,153,0,0.3);">TICKETS_PIPE</span>
+          <span class="meta-tag service" style="background:rgba(255,153,0,0.15);color:#FF9900;border-color:rgba(255,153,0,0.3);">CHATS_PIPE</span>
+          <span class="meta-tag service">AUTO_INGEST=TRUE</span>
+          <span class="meta-tag service">CSV_FORMAT</span>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-label">Output</div>
+        <div class="step-title">SUPPORT_TICKETS &amp; CHAT_LOGS</div>
+        <div class="step-desc">Tables with change tracking enabled for downstream Cortex Search incremental index refresh. Re-running COPY INTO is idempotent -- already-loaded files are skipped.</div>
+        <div class="step-meta">
+          <span class="meta-tag output">SUPPORT_TICKETS (~100 rows)</span>
+          <span class="meta-tag output">CHAT_LOGS (~100 rows)</span>
+        </div>
+      </div>
+    </div>
+
+    <h4>CSV_FORMAT Configuration</h4>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Property</th><th>Value</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>PARSE_HEADER</code></td><td><code>TRUE</code></td><td>Reads the first row as column names for MATCH_BY_COLUMN_NAME</td></tr>
+          <tr><td><code>FIELD_OPTIONALLY_ENCLOSED_BY</code></td><td><code>'"'</code></td><td>Handles quoted fields containing commas</td></tr>
+          <tr><td><code>TRIM_SPACE</code></td><td><code>TRUE</code></td><td>Strips leading/trailing whitespace from values</td></tr>
+          <tr><td><code>EMPTY_FIELD_AS_NULL</code></td><td><code>TRUE</code></td><td>Converts empty strings to SQL NULL</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ PIPELINE 2 ═══════════════════════════════ -->
+<section id="pipeline2">
+  <div class="container">
+    <h2><span class="section-num">5</span> Pipeline 2: Audio Processing &amp; AI Enrichment</h2>
+    <p class="section-subtitle">The most complex pipeline -- chains six Cortex AI functions to transform raw audio into fully enriched call records with transcripts, translations, sentiment, categories, and summaries.</p>
+
+    <div class="flow-steps">
+      <!-- Step 1: Snowpipe Auto-Ingest for Audio -->
+      <div class="flow-step" style="border-left-color:#FF9900;">
+        <div class="step-label" style="background:#FF9900;">Auto-Ingest</div>
+        <div class="step-title"><svg width="18" height="18" style="color:#FF9900;vertical-align:text-bottom;margin-right:4px;"><use href="#icon-sqs"/></svg>S3 &rarr; SQS &rarr; AUDIO_PIPE</div>
+        <div class="step-desc">When new audio files land in <code>s3://hmukkisa-use1/support_assistant/data/calls_data/</code>, an SQS notification triggers <strong>AUDIO_PIPE</strong>. Snowpipe automatically executes <code>COPY FILES</code> from <code>@DATA_STAGE/data/calls_data/</code> to <code>@CS_CALLS</code> internal stage. AI functions require files on internal stages accessed via <code>TO_FILE()</code>.</div>
+        <div class="step-meta">
+          <span class="meta-tag service" style="background:rgba(255,153,0,0.15);color:#FF9900;border-color:rgba(255,153,0,0.3);">AUDIO_PIPE</span>
+          <span class="meta-tag service">AUTO_INGEST=TRUE</span>
+          <span class="meta-tag input">WAV/MP3 files</span>
+          <span class="meta-tag output">@CS_CALLS</span>
+        </div>
+      </div>
+
+      <!-- Step 2: File registry -->
+      <div class="flow-step">
+        <div class="step-label">Catalog</div>
+        <div class="step-title">DIRECTORY() &rarr; AUDIO_FILES</div>
+        <div class="step-desc">Lists all files in the internal stage using <code>DIRECTORY()</code> table function. Creates a registry table for iterating through the audio processing pipeline.</div>
+        <div class="step-meta">
+          <span class="meta-tag service">DIRECTORY()</span>
+          <span class="meta-tag output">AUDIO_FILES (~101 rows)</span>
+        </div>
+      </div>
+
+      <!-- Step 2a: Transcribe -->
+      <div class="flow-step">
+        <div class="step-label">Step 2a</div>
+        <div class="step-title">AI_TRANSCRIBE &mdash; Speech-to-Text</div>
+        <div class="step-desc">Converts each audio file to structured text with speaker diarization. Automatically detects language. Outputs an OBJECT with <code>audio_duration</code> and <code>segments[]</code> array containing speaker-tagged text with timestamps.</div>
+        <div class="step-meta">
+          <span class="meta-tag service">AI_TRANSCRIBE</span>
+          <span class="meta-tag input">TO_FILE('@CS_CALLS/...')</span>
+          <span class="meta-tag output">RAW_TRANSCRIBE_RECORDS</span>
+        </div>
+      </div>
+
+      <!-- Step 2b: Flatten -->
+      <div class="flow-step">
+        <div class="step-label">Step 2b</div>
+        <div class="step-title">FLATTEN + ARRAY_AGG &mdash; Segment Assembly</div>
+        <div class="step-desc">Explodes the <code>segments[]</code> VARIANT array into individual rows using <code>TABLE(FLATTEN(...))</code>, then re-aggregates text into a single readable string using <code>ARRAY_AGG(text ORDER BY index)</code> and <code>ARRAY_TO_STRING(..., ' ')</code>.</div>
+        <div class="step-meta">
+          <span class="meta-tag service">FLATTEN</span>
+          <span class="meta-tag service">ARRAY_AGG</span>
+          <span class="meta-tag output">TRANSCRIPTS</span>
+        </div>
+      </div>
+
+      <!-- Step 2c: Translate -->
+      <div class="flow-step">
+        <div class="step-label">Step 2c</div>
+        <div class="step-title">AI_TRANSLATE &mdash; Language Normalization</div>
+        <div class="step-desc">Translates <code>FULL_TRANSCRIPT</code> from any detected language to English. Source language is auto-detected (empty string <code>''</code>), target is <code>'en'</code>. Ensures consistent downstream analysis regardless of original language.</div>
+        <div class="step-meta">
+          <span class="meta-tag service">AI_TRANSLATE</span>
+          <span class="meta-tag input">Any language</span>
+          <span class="meta-tag output">TRANSLATED_RECORDS</span>
+        </div>
+      </div>
+
+      <!-- Step 2d: Multi-enrichment -->
+      <div class="flow-step">
+        <div class="step-label">Step 2d</div>
+        <div class="step-title">AI_SENTIMENT + AI_CLASSIFY + AI_COMPLETE &mdash; Multi-Function Enrichment</div>
+        <div class="step-desc">Three AI functions run in a single SELECT statement on the translated text, producing sentiment labels, issue categories, and concise summaries in one pass.</div>
+        <div class="step-meta">
+          <span class="meta-tag service">AI_SENTIMENT</span>
+          <span class="meta-tag service">AI_CLASSIFY</span>
+          <span class="meta-tag service">AI_COMPLETE</span>
+          <span class="meta-tag output">SUMMARIZED_RECORDS</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Function detail cards -->
+    <h3>AI Function Details</h3>
+
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon amber">&#x1F399;</div>
+          <div>
+            <div class="card-title">AI_TRANSCRIBE</div>
+            <div class="card-desc">Speech-to-Text with Speaker Diarization</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Input</td><td><code>TO_FILE('@stage/path')</code></td></tr>
+            <tr><td>Output</td><td>OBJECT: <code>audio_duration</code>, <code>segments[{text, speaker, start_time, end_time}]</code></td></tr>
+            <tr><td>Config</td><td><code>timestamp_granularity = 'speaker'</code></td></tr>
+          </table>
+        </div>
+        <div class="json-block"><span class="key">"audio_duration"</span>: <span class="num">145.2</span>,
+<span class="key">"segments"</span>: [
+  {<span class="key">"text"</span>: <span class="str">"Hello, thank you for calling..."</span>,
+   <span class="key">"speaker"</span>: <span class="str">"SPEAKER_00"</span>,
+   <span class="key">"start_time"</span>: <span class="num">0.0</span>, <span class="key">"end_time"</span>: <span class="num">5.2</span>}
+]</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon blue">&#x1F504;</div>
+          <div>
+            <div class="card-title">FLATTEN + ARRAY_AGG</div>
+            <div class="card-desc">Segment Assembly</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Input</td><td><code>TRANS_RESULT:segments</code> (VARIANT array)</td></tr>
+            <tr><td>Output</td><td>Single <code>FULL_TRANSCRIPT</code> VARCHAR per file</td></tr>
+            <tr><td>Method</td><td><code>FLATTEN</code> &rarr; <code>ARRAY_AGG(... ORDER BY)</code> &rarr; <code>ARRAY_TO_STRING</code></td></tr>
+          </table>
+        </div>
+        <p style="font-size:13px;margin-top:12px;">Downstream AI functions require plain text, not nested JSON. This step converts the array of speaker segments into a single readable transcript.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon green">&#x1F310;</div>
+          <div>
+            <div class="card-title">AI_TRANSLATE</div>
+            <div class="card-desc">Language Normalization</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Input</td><td><code>FULL_TRANSCRIPT</code> (any language)</td></tr>
+            <tr><td>Output</td><td><code>TRANSLATED_TRANSCRIPT</code> (English)</td></tr>
+            <tr><td>Source</td><td><code>''</code> (auto-detect)</td></tr>
+            <tr><td>Target</td><td><code>'en'</code> (English)</td></tr>
+          </table>
+        </div>
+        <p style="font-size:13px;margin-top:12px;">Normalizes all transcripts to English for consistent sentiment analysis, classification, and summarization regardless of original language.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon red">&#x1F4CA;</div>
+          <div>
+            <div class="card-title">AI_SENTIMENT</div>
+            <div class="card-desc">Emotion Detection</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Input</td><td><code>TRANSLATED_TRANSCRIPT</code></td></tr>
+            <tr><td>Output</td><td><code>positive</code> | <code>negative</code> | <code>neutral</code> | <code>mixed</code></td></tr>
+            <tr><td>Access</td><td><code>AI_SENTIMENT(text):categories[0]:sentiment::VARCHAR</code></td></tr>
+            <tr><td>Value</td><td>Identify frustrated customers, track quality trends</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon purple">&#x1F3F7;</div>
+          <div>
+            <div class="card-title">AI_CLASSIFY</div>
+            <div class="card-desc">Zero-Shot Issue Categorization</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Input</td><td>Transcript + array of label objects</td></tr>
+            <tr><td>Output</td><td>Best-matching category label</td></tr>
+            <tr><td>Access</td><td><code>AI_CLASSIFY(text, labels):labels[0]::VARCHAR</code></td></tr>
+          </table>
+        </div>
+        <h4 style="margin-top:16px;font-size:14px;">Category Definitions</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Category</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge red">Fraud &amp; Security</span></td><td>Unauthorized transactions, identity theft, account freezes</td></tr>
+              <tr><td><span class="badge amber">Technical Errors</span></td><td>Auto-pay failures, system glitches, login problems</td></tr>
+              <tr><td><span class="badge blue">Payment Issues</span></td><td>Duplicate charges, failed payments, fee disputes</td></tr>
+              <tr><td><span class="badge green">Account Changes</span></td><td>Investment reallocation, policy modifications</td></tr>
+              <tr><td><span class="badge purple">General Inquiries</span></td><td>Status checks, documentation requests</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon amber">&#x2728;</div>
+          <div>
+            <div class="card-title">AI_COMPLETE</div>
+            <div class="card-desc">LLM Summarization (claude-3-5-sonnet)</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Model</td><td><code>claude-3-5-sonnet</code></td></tr>
+            <tr><td>Prompt</td><td>"Summarize this call in 50 words: " + transcript</td></tr>
+            <tr><td>Output</td><td>Concise 50-word call summary (VARIANT)</td></tr>
+            <tr><td>Value</td><td>Quick-glance call understanding for dashboards and search results</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <h4>Final Output: SUMMARIZED_RECORDS</h4>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Column</th><th>Type</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td><code>STAGE_LOCATION</code></td><td>VARCHAR</td><td>File path</td></tr>
+          <tr><td><code>FILE_NAME</code></td><td>VARCHAR</td><td>Audio file name</td></tr>
+          <tr><td><code>AUDIO_DURATION</code></td><td>FLOAT</td><td>AI_TRANSCRIBE</td></tr>
+          <tr><td><code>SEGMENTS</code></td><td>VARIANT</td><td>AI_TRANSCRIBE (raw)</td></tr>
+          <tr><td><code>TRANSLATED_TEXT</code></td><td>VARCHAR</td><td>AI_TRANSLATE</td></tr>
+          <tr><td><code>SENTIMENT_LABEL</code></td><td>VARCHAR</td><td>AI_SENTIMENT</td></tr>
+          <tr><td><code>CALL_CATEGORY</code></td><td>VARCHAR</td><td>AI_CLASSIFY</td></tr>
+          <tr><td><code>CALL_SUMMARY</code></td><td>VARIANT</td><td>AI_COMPLETE</td></tr>
+          <tr><td><code>TRANSCRIPTION_COMPLETED_AT</code></td><td>TIMESTAMP_LTZ</td><td>CURRENT_TIMESTAMP</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ PIPELINE 3 ═══════════════════════════════ -->
+<section id="pipeline3">
+  <div class="container">
+    <h2><span class="section-num">6</span> Pipeline 3: Document Parsing</h2>
+    <p class="section-subtitle">Extract searchable text from PDF documents using OCR and document intelligence.</p>
+
+    <div class="flow-steps">
+      <div class="flow-step" style="border-left-color:#FF9900;">
+        <div class="step-label" style="background:#FF9900;">Auto-Ingest</div>
+        <div class="step-title"><svg width="18" height="18" style="color:#FF9900;vertical-align:text-bottom;margin-right:4px;"><use href="#icon-sqs"/></svg>S3 &rarr; SQS &rarr; DOCS_PIPE</div>
+        <div class="step-desc">When new PDF files land in <code>s3://hmukkisa-use1/support_assistant/data/parse_documents/</code>, an SQS notification triggers <strong>DOCS_PIPE</strong>. Snowpipe automatically executes <code>COPY FILES</code> from the external stage to <code>@CS_DOCS</code> internal stage where <code>AI_PARSE_DOCUMENT</code> can access them via <code>TO_FILE()</code>.</div>
+        <div class="step-meta">
+          <span class="meta-tag service" style="background:rgba(255,153,0,0.15);color:#FF9900;border-color:rgba(255,153,0,0.3);">DOCS_PIPE</span>
+          <span class="meta-tag service">AUTO_INGEST=TRUE</span>
+          <span class="meta-tag input">~70 PDF files</span>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-label">Extract</div>
+        <div class="step-title">AI_PARSE_DOCUMENT (LAYOUT mode)</div>
+        <div class="step-desc">Extracts structured text from each PDF, preserving spatial layout including tables, columns, and formatting. Outputs an OBJECT with <code>pages[]</code> array, each containing <code>index</code> and <code>content</code>.</div>
+        <div class="step-meta">
+          <span class="meta-tag service">AI_PARSE_DOCUMENT</span>
+          <span class="meta-tag output">PARSED_PDFS_RAW (~70 rows)</span>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-label">Chunk</div>
+        <div class="step-title">FLATTEN via View &rarr; PARSED_PDFS_FLATTENED</div>
+        <div class="step-desc">A view that uses <code>LATERAL FLATTEN</code> to explode the <code>pages[]</code> array into one row per page. Creates a synthetic <code>CHUNK_ID</code> (<code>file_page_N</code>) for unique identification. Each page becomes an independently searchable unit.</div>
+        <div class="step-meta">
+          <span class="meta-tag service">FLATTEN</span>
+          <span class="meta-tag output">Per-page search granularity</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h4 style="margin-top:0;">Why Page-Level Chunking?</h4>
+      <div class="grid-3" style="margin-top:16px;">
+        <div style="text-align:center;">
+          <div style="font-size:28px;margin-bottom:8px;">&#x1F50D;</div>
+          <div style="font-weight:600;font-size:14px;">Search Granularity</div>
+          <p style="font-size:13px;">Each page is independently searchable. "Installation steps" returns the specific page, not the entire manual.</p>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:28px;margin-bottom:8px;">&#x1F3AF;</div>
+          <div style="font-weight:600;font-size:14px;">Higher Relevance</div>
+          <p style="font-size:13px;">Smaller chunks produce more precise search results with higher relevance scores.</p>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:28px;margin-bottom:8px;">&#x1F511;</div>
+          <div style="font-weight:600;font-size:14px;">Unique Identification</div>
+          <p style="font-size:13px;">Synthetic <code>CHUNK_ID</code> (<code>file_page_N</code>) uniquely identifies each page across all documents.</p>
+        </div>
+      </div>
+    </div>
+
+    <h4>AI_PARSE_DOCUMENT Output</h4>
+    <div class="json-block">{
+  <span class="key">"pages"</span>: [
+    {<span class="key">"index"</span>: <span class="num">0</span>, <span class="key">"content"</span>: <span class="str">"Product Manual v2.1\n\nTable of Contents..."</span>},
+    {<span class="key">"index"</span>: <span class="num">1</span>, <span class="key">"content"</span>: <span class="str">"Chapter 1: Getting Started\n\nTo install..."</span>}
+  ]
+}</div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ SNOWPIPE ═══════════════════════════════ -->
+<section id="snowpipe">
+  <div class="container">
+    <h2><span class="section-num"><svg width="20" height="20" style="color:#FF9900;vertical-align:text-bottom;"><use href="#icon-pipe"/></svg></span> Snowpipe Auto-Ingest Configuration</h2>
+    <p class="section-subtitle">Four Snowpipe objects with <code>AUTO_INGEST = TRUE</code> replace manual <code>COPY INTO</code> / <code>COPY FILES</code> commands. S3 event notifications via SQS trigger automatic loading when new files land.</p>
+
+    <div class="card" style="margin-bottom:28px;">
+      <h4 style="margin-top:0;"><svg width="18" height="18" style="color:#FF9900;vertical-align:text-bottom;margin-right:4px;"><use href="#icon-sqs"/></svg>How S3 &rarr; SQS &rarr; Snowpipe Works</h4>
+      <div class="flow-steps" style="margin-bottom:0;">
+        <div class="flow-step">
+          <div class="step-label">1. Event</div>
+          <div class="step-title">S3 ObjectCreated Notification</div>
+          <div class="step-desc">AWS S3 bucket <code>hmukkisa-use1</code> is configured with an event notification (<code>s3:ObjectCreated:*</code>) that sends messages to an SQS queue managed by Snowflake.</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-label">2. Queue</div>
+          <div class="step-title">SQS Notification Received</div>
+          <div class="step-desc">Snowflake provisions a dedicated SQS queue per pipe (visible via <code>SYSTEM$PIPE_STATUS()</code>). The queue ARN is used to configure the S3 bucket event notification.</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-label">3. Load</div>
+          <div class="step-title">Snowpipe Executes COPY</div>
+          <div class="step-desc">Snowpipe polls the SQS queue and automatically triggers the <code>COPY INTO</code> or <code>COPY FILES</code> statement defined in the pipe. Already-loaded files are skipped (idempotent).</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Pipe Definitions (SQL)</h3>
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(255,153,0,0.15);color:#FF9900;"><svg width="20" height="20"><use href="#icon-pipe"/></svg></div>
+          <div>
+            <div class="card-title">TICKETS_PIPE</div>
+            <div class="card-desc">CSV &rarr; SUPPORT_TICKETS table</div>
+          </div>
+        </div>
+        <pre style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px;overflow-x:auto;margin-top:12px;"><code>CREATE OR REPLACE PIPE SUPPORT_DB.RAW.TICKETS_PIPE
+  AUTO_INGEST = TRUE
+  AS
+  COPY INTO SUPPORT_DB.RAW.SUPPORT_TICKETS
+  FROM @SUPPORT_DB.RAW.DATA_STAGE/data/support_tickets/
+  FILE_FORMAT = (FORMAT_NAME = 'CSV_FORMAT')
+  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;</code></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(255,153,0,0.15);color:#FF9900;"><svg width="20" height="20"><use href="#icon-pipe"/></svg></div>
+          <div>
+            <div class="card-title">CHATS_PIPE</div>
+            <div class="card-desc">CSV &rarr; CHAT_LOGS table</div>
+          </div>
+        </div>
+        <pre style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px;overflow-x:auto;margin-top:12px;"><code>CREATE OR REPLACE PIPE SUPPORT_DB.RAW.CHATS_PIPE
+  AUTO_INGEST = TRUE
+  AS
+  COPY INTO SUPPORT_DB.RAW.CHAT_LOGS
+  FROM @SUPPORT_DB.RAW.DATA_STAGE/data/chat_logs/
+  FILE_FORMAT = (FORMAT_NAME = 'CSV_FORMAT')
+  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;</code></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(255,153,0,0.15);color:#FF9900;"><svg width="20" height="20"><use href="#icon-pipe"/></svg></div>
+          <div>
+            <div class="card-title">AUDIO_PIPE</div>
+            <div class="card-desc">WAV &rarr; @CS_CALLS internal stage</div>
+          </div>
+        </div>
+        <pre style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px;overflow-x:auto;margin-top:12px;"><code>CREATE OR REPLACE PIPE SUPPORT_DB.RAW.AUDIO_PIPE
+  AUTO_INGEST = TRUE
+  AS
+  COPY FILES
+  INTO @SUPPORT_DB.RAW.CS_CALLS
+  FROM @SUPPORT_DB.RAW.DATA_STAGE/data/calls_data/;</code></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(255,153,0,0.15);color:#FF9900;"><svg width="20" height="20"><use href="#icon-pipe"/></svg></div>
+          <div>
+            <div class="card-title">DOCS_PIPE</div>
+            <div class="card-desc">PDF &rarr; @CS_DOCS internal stage</div>
+          </div>
+        </div>
+        <pre style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px;overflow-x:auto;margin-top:12px;"><code>CREATE OR REPLACE PIPE SUPPORT_DB.RAW.DOCS_PIPE
+  AUTO_INGEST = TRUE
+  AS
+  COPY FILES
+  INTO @SUPPORT_DB.RAW.CS_DOCS
+  FROM @SUPPORT_DB.RAW.DATA_STAGE/data/parse_documents/;</code></pre>
+      </div>
+    </div>
+
+    <h3 style="margin-top:28px;">S3 Event Notification Setup</h3>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Step</th><th>Action</th><th>Details</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1</strong></td><td>Get SQS ARN</td><td><code>SELECT SYSTEM$PIPE_STATUS('TICKETS_PIPE')</code> &rarr; copy <code>notificationChannelName</code></td></tr>
+            <tr><td><strong>2</strong></td><td>Configure S3 Event</td><td>S3 Console &rarr; <code>hmukkisa-use1</code> &rarr; Properties &rarr; Event Notifications &rarr; Create</td></tr>
+            <tr><td><strong>3</strong></td><td>Event Type</td><td><code>s3:ObjectCreated:*</code></td></tr>
+            <tr><td><strong>4</strong></td><td>Prefix Filter</td><td><code>support_assistant/data/support_tickets/</code> (one per pipe)</td></tr>
+            <tr><td><strong>5</strong></td><td>Destination</td><td>SQS Queue &rarr; paste the ARN from step 1</td></tr>
+            <tr><td><strong>6</strong></td><td>Verify</td><td><code>ALTER PIPE TICKETS_PIPE REFRESH;</code> to backfill existing files</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ PIPELINE 4 ═══════════════════════════════ -->
+<section id="pipeline4">
+  <div class="container">
+    <h2><span class="section-num">7</span> Pipeline 4: Semantic Search Index Creation</h2>
+    <p class="section-subtitle">Build vector-based semantic search indexes over all data sources using Cortex Search.</p>
+
+    <div class="card" style="margin-bottom:28px;">
+      <h4 style="margin-top:0;">How Cortex Search Works</h4>
+      <div class="flow-steps" style="margin-bottom:0;">
+        <div class="flow-step">
+          <div class="step-label">1. Read</div>
+          <div class="step-title">Source Table Scan</div>
+          <div class="step-desc">Reads rows from the source table. Change tracking detects row-level inserts, updates, and deletes.</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-label">2. Embed</div>
+          <div class="step-title">Vector Embedding via snowflake-arctic-embed-m-v1.5</div>
+          <div class="step-desc">Converts text in the search column into dense vector representations that capture semantic meaning.</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-label">3. Index</div>
+          <div class="step-title">Build Vector Index</div>
+          <div class="step-desc">Constructs an optimized index for approximate nearest neighbor search over the embeddings.</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-label">4. Refresh</div>
+          <div class="step-title">Incremental Updates within TARGET_LAG</div>
+          <div class="step-desc">Monitors changes via change tracking and refreshes only affected entries. Guaranteed freshness within <code>TARGET_LAG = '1 hour'</code>.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card search-card">
+        <div class="card-header">
+          <div class="card-icon blue">&#x1F50D;</div>
+          <div>
+            <div class="card-title">TICKET_SEARCH</div>
+            <div class="card-desc">Support Tickets</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Search Column</td><td><code>DESCRIPTION</code></td></tr>
+            <tr><td>Attributes</td><td>PRIORITY, STATUS, SELF_REPORTED_CATEGORY, PRODUCT_AFFECTED, ASSIGNED_AGENT</td></tr>
+            <tr><td>Source</td><td><code>SUPPORT_TICKETS</code></td></tr>
+            <tr><td>Target Lag</td><td>1 hour</td></tr>
+          </table>
+        </div>
+        <p style="font-size:13px;"><em>"Find tickets about login failures"</em></p>
+      </div>
+
+      <div class="card search-card chat">
+        <div class="card-header">
+          <div class="card-icon green">&#x1F50D;</div>
+          <div>
+            <div class="card-title">CHAT_SEARCH</div>
+            <div class="card-desc">Chat Conversations</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Search Column</td><td><code>MESSAGES</code></td></tr>
+            <tr><td>Attributes</td><td>SELF_REPORTED_CATEGORY, SELF_REPORTED_SENTIMENT, RESOLUTION_STATUS, PRODUCT_MENTIONED</td></tr>
+            <tr><td>Source</td><td><code>CHAT_LOGS</code></td></tr>
+            <tr><td>Target Lag</td><td>1 hour</td></tr>
+          </table>
+        </div>
+        <p style="font-size:13px;"><em>"Find chats about product returns"</em></p>
+      </div>
+
+      <div class="card search-card call">
+        <div class="card-header">
+          <div class="card-icon amber">&#x1F50D;</div>
+          <div>
+            <div class="card-title">CX_SEARCH</div>
+            <div class="card-desc">Call Transcripts (AI-Enriched)</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Search Column</td><td><code>TRANSLATED_TEXT</code></td></tr>
+            <tr><td>Attributes</td><td>CALL_CATEGORY, SENTIMENT_LABEL</td></tr>
+            <tr><td>Source</td><td><code>SUMMARIZED_RECORDS</code></td></tr>
+            <tr><td>Target Lag</td><td>1 hour</td></tr>
+          </table>
+        </div>
+        <p style="font-size:13px;"><em>"Negative sentiment calls about fraud"</em> -- both attributes are AI-generated.</p>
+      </div>
+
+      <div class="card search-card doc">
+        <div class="card-header">
+          <div class="card-icon purple">&#x1F50D;</div>
+          <div>
+            <div class="card-title">PDF_SEARCH</div>
+            <div class="card-desc">Documentation Pages</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <tr><td>Search Column</td><td><code>PAGE_CONTENT</code></td></tr>
+            <tr><td>Attributes</td><td>FILE_NAME, PAGE_INDEX</td></tr>
+            <tr><td>Source</td><td><code>PARSED_PDFS_FLATTENED</code> (view)</td></tr>
+            <tr><td>Target Lag</td><td>1 hour</td></tr>
+          </table>
+        </div>
+        <p style="font-size:13px;"><em>"How to reset a password"</em> -- returns the specific page containing the answer.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ PIPELINE 5 ═══════════════════════════════ -->
+<section id="pipeline5">
+  <div class="container">
+    <h2><span class="section-num">8</span> Pipeline 5: AI Agent Orchestration</h2>
+    <p class="section-subtitle">Unified natural language interface that intelligently routes questions to the right tool.</p>
+
+    <div class="card" style="border-left:4px solid var(--snow-blue);">
+      <div class="card-header">
+        <div class="card-icon blue">&#x1F916;</div>
+        <div>
+          <div class="card-title">SUPPORT_HUB_AGENT</div>
+          <div class="card-desc">claude-3-5-sonnet orchestration &middot; 5 tools &middot; 300s / 50K tokens budget</div>
+        </div>
+      </div>
+      <p>The agent receives user questions, analyzes intent, and routes to the appropriate tool. It synthesizes results from one or more tools into a coherent response.</p>
+    </div>
+
+    <h3>Tool Routing</h3>
+    <div style="margin-top:16px;">
+      <div class="tool-route">
+        <span class="query">"How many tickets were opened last month?"</span>
+        <span class="arrow">&rarr;</span>
+        <span class="badge blue" style="font-size:13px;">Analyst (SQL)</span>
+      </div>
+      <div class="tool-route">
+        <span class="query">"Find tickets about login failures"</span>
+        <span class="arrow">&rarr;</span>
+        <span class="badge blue" style="font-size:13px;">TicketSearch</span>
+      </div>
+      <div class="tool-route">
+        <span class="query">"Chat conversations about refunds"</span>
+        <span class="arrow">&rarr;</span>
+        <span class="badge green" style="font-size:13px;">ChatSearch</span>
+      </div>
+      <div class="tool-route">
+        <span class="query">"Calls with negative sentiment"</span>
+        <span class="arrow">&rarr;</span>
+        <span class="badge amber" style="font-size:13px;">CallSearch</span>
+      </div>
+      <div class="tool-route">
+        <span class="query">"How to troubleshoot network errors"</span>
+        <span class="arrow">&rarr;</span>
+        <span class="badge purple" style="font-size:13px;">DocSearch</span>
+      </div>
+      <div class="tool-route">
+        <span class="query">"Compare Q1 vs Q2 resolution times"</span>
+        <span class="arrow">&rarr;</span>
+        <span class="badge blue" style="font-size:13px;">Analyst (SQL)</span>
+      </div>
+    </div>
+
+    <h3>Tool Specifications</h3>
+    <div class="table-wrap" style="margin-top:16px;">
+      <table>
+        <thead>
+          <tr><th>Tool</th><th>Type</th><th>Backend</th><th>Handles</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Analyst</strong></td>
+            <td><code>cortex_analyst_text_to_sql</code></td>
+            <td>Semantic model YAML on <code>@SUPPORT_HUB_STAGE</code></td>
+            <td>Counts, averages, totals, trends, rankings, comparisons</td>
+          </tr>
+          <tr>
+            <td><strong>TicketSearch</strong></td>
+            <td><code>cortex_search</code></td>
+            <td>TICKET_SEARCH service</td>
+            <td>Semantic search over ticket descriptions</td>
+          </tr>
+          <tr>
+            <td><strong>ChatSearch</strong></td>
+            <td><code>cortex_search</code></td>
+            <td>CHAT_SEARCH service</td>
+            <td>Semantic search over chat messages</td>
+          </tr>
+          <tr>
+            <td><strong>CallSearch</strong></td>
+            <td><code>cortex_search</code></td>
+            <td>CX_SEARCH service</td>
+            <td>Semantic search over call transcripts</td>
+          </tr>
+          <tr>
+            <td><strong>DocSearch</strong></td>
+            <td><code>cortex_search</code></td>
+            <td>PDF_SEARCH service</td>
+            <td>Semantic search over PDF document pages</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ PIPELINE 6 ═══════════════════════════════ -->
+<section id="pipeline6">
+  <div class="container">
+    <h2><span class="section-num">9</span> Pipeline 6: Application Serving Layer</h2>
+    <p class="section-subtitle">Deliver AI-enriched data and services through an interactive Streamlit application deployed from Git.</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h4 style="margin-top:0;">Deployment Model</h4>
+        <div class="flow-steps" style="margin-top:16px;margin-bottom:0;">
+          <div class="flow-step">
+            <div class="step-label">Source</div>
+            <div class="step-title">GitHub Repository</div>
+            <div class="step-desc"><code>sfc-gh-hmukkisa/support_assitance</code> synced via <code>GIT_HTTPS_API</code> integration.</div>
+          </div>
+          <div class="flow-step">
+            <div class="step-label">Sync</div>
+            <div class="step-title">Snowflake Git Repository</div>
+            <div class="step-desc"><code>SUPPORT_ASSISTANT_GIT_REPO</code> mirrors the repository into Snowflake.</div>
+          </div>
+          <div class="flow-step">
+            <div class="step-label">Deploy</div>
+            <div class="step-title">Streamlit FROM Git</div>
+            <div class="step-desc"><code>FROM</code> clause points to <code>branches/main/support_app/</code>. Auto-discovers <code>pages/</code> directory.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4 style="margin-top:0;">Application Pages</h4>
+        <div class="table-wrap" style="margin-top:16px;">
+          <table>
+            <thead><tr><th>Page</th><th>Data Sources</th><th>Services</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Home</strong><br><span style="font-size:12px;color:var(--text-muted);">Home.py</span></td>
+                <td>SUPPORT_TICKETS, CHAT_LOGS</td>
+                <td>Direct SQL queries</td>
+              </tr>
+              <tr>
+                <td><strong>Tickets</strong><br><span style="font-size:12px;color:var(--text-muted);">1_Tickets.py</span></td>
+                <td>SUPPORT_TICKETS</td>
+                <td>SQL with filters</td>
+              </tr>
+              <tr>
+                <td><strong>Chats</strong><br><span style="font-size:12px;color:var(--text-muted);">2_Chats.py</span></td>
+                <td>CHAT_LOGS</td>
+                <td>SQL with filters</td>
+              </tr>
+              <tr>
+                <td><strong>Assistant</strong><br><span style="font-size:12px;color:var(--text-muted);">3_Assistant.py</span></td>
+                <td>All tables via Agent</td>
+                <td>Cortex Agent API</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ LINEAGE ═══════════════════════════════ -->
+<section id="lineage">
+  <div class="container">
+    <h2><span class="section-num">10</span> Data Lineage</h2>
+    <p class="section-subtitle">Complete data lineage from S3 sources through AI processing to the application layer.</p>
+
+    <div class="svg-graph-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720">
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#64748b"/></marker>
+          <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#3B82F6"/></marker>
+          <marker id="arrow-amber" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#F59E0B"/></marker>
+          <marker id="arrow-red" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#EF4444"/></marker>
+          <marker id="arrow-purple" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#8B5CF6"/></marker>
+          <marker id="arrow-orange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#FF9900"/></marker>
+        </defs>
+
+        <!-- ── Column headers ── -->
+        <text x="60" y="24" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="middle">SOURCE</text>
+        <text x="185" y="24" fill="#FF9900" font-size="11" font-weight="600" text-anchor="middle">SNOWPIPE</text>
+        <text x="320" y="24" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="middle">STAGE</text>
+        <text x="490" y="24" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="middle">CORTEX AI</text>
+        <text x="680" y="24" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="middle">TABLE</text>
+        <text x="880" y="24" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="middle">SEARCH</text>
+        <text x="1080" y="24" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="middle">AGENT TOOL</text>
+
+        <!-- ═══ ROW 1: CSV Tickets ═══ -->
+        <rect x="10" y="45" width="100" height="40" rx="6" fill="#0f172a" stroke="#3B82F6" stroke-width="1.5"/>
+        <use href="#icon-csv" x="16" y="51" width="16" height="16" style="color:#3B82F6;"/>
+        <text x="36" y="62" fill="#e2e8f0" font-size="10">tickets/</text>
+        <text x="36" y="76" fill="#94a3b8" font-size="9">*.csv</text>
+
+        <line x1="110" y1="65" x2="130" y2="65" stroke="#FF9900" stroke-width="1.2" marker-end="url(#arrow-orange)" class="flow-path"/>
+        <rect x="130" y="45" width="110" height="40" rx="6" fill="#0f172a" stroke="#FF9900" stroke-width="1.5"/>
+        <use href="#icon-pipe" x="136" y="52" width="14" height="14" style="color:#FF9900;"/>
+        <text x="154" y="62" fill="#e2e8f0" font-size="10">TICKETS_PIPE</text>
+        <text x="154" y="76" fill="#FF9900" font-size="8">SQS &rarr; Auto</text>
+
+        <line x1="240" y1="65" x2="265" y2="65" stroke="#059669" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+        <rect x="265" y="45" width="110" height="40" rx="6" fill="#0f172a" stroke="#059669" stroke-width="1.5"/>
+        <use href="#icon-stage" x="272" y="52" width="14" height="14" style="color:#059669;"/>
+        <text x="290" y="62" fill="#e2e8f0" font-size="10">DATA_STAGE</text>
+        <text x="290" y="76" fill="#94a3b8" font-size="9">COPY INTO</text>
+
+        <line x1="375" y1="65" x2="600" y2="65" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+        <rect x="600" y="45" width="160" height="40" rx="6" fill="#0f172a" stroke="#8B5CF6" stroke-width="1.5"/>
+        <use href="#icon-table" x="608" y="52" width="14" height="14" style="color:#8B5CF6;"/>
+        <text x="626" y="62" fill="#e2e8f0" font-size="10">SUPPORT_TICKETS</text>
+        <text x="626" y="76" fill="#94a3b8" font-size="9">100 rows</text>
+
+        <line x1="760" y1="55" x2="810" y2="55" stroke="#EF4444" stroke-width="1.2" marker-end="url(#arrow-red)" class="flow-path"/>
+        <rect x="810" y="40" width="140" height="32" rx="6" fill="#0f172a" stroke="#EF4444" stroke-width="1.5"/>
+        <use href="#icon-search" x="816" y="46" width="14" height="14" style="color:#EF4444;"/>
+        <text x="834" y="60" fill="#e2e8f0" font-size="10">TICKET_SEARCH</text>
+
+        <line x1="950" y1="56" x2="1000" y2="56" stroke="#F59E0B" stroke-width="1.2" marker-end="url(#arrow-amber)" class="flow-path"/>
+        <rect x="1000" y="40" width="180" height="32" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#icon-agent" x="1006" y="46" width="14" height="14" style="color:#F59E0B;"/>
+        <text x="1024" y="60" fill="#e2e8f0" font-size="10">Agent(TicketSearch)</text>
+
+        <!-- Ticket → Analyst branch -->
+        <line x1="760" y1="75" x2="810" y2="80" stroke="#EF4444" stroke-width="1.2" marker-end="url(#arrow-red)" class="flow-path"/>
+        <rect x="810" y="78" width="140" height="32" rx="6" fill="#0f172a" stroke="#EF4444" stroke-width="1.5"/>
+        <use href="#icon-search" x="816" y="84" width="14" height="14" style="color:#EF4444;"/>
+        <text x="834" y="98" fill="#e2e8f0" font-size="10">Cortex Analyst</text>
+
+        <line x1="950" y1="94" x2="1000" y2="94" stroke="#F59E0B" stroke-width="1.2" marker-end="url(#arrow-amber)" class="flow-path"/>
+        <rect x="1000" y="78" width="180" height="32" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#icon-agent" x="1006" y="84" width="14" height="14" style="color:#F59E0B;"/>
+        <text x="1024" y="98" fill="#e2e8f0" font-size="10">Agent(Analyst)</text>
+
+        <!-- ═══ ROW 2: CSV Chats ═══ -->
+        <rect x="10" y="140" width="100" height="40" rx="6" fill="#0f172a" stroke="#3B82F6" stroke-width="1.5"/>
+        <use href="#icon-csv" x="16" y="146" width="16" height="16" style="color:#3B82F6;"/>
+        <text x="36" y="157" fill="#e2e8f0" font-size="10">chat_logs/</text>
+        <text x="36" y="171" fill="#94a3b8" font-size="9">*.csv</text>
+
+        <line x1="110" y1="160" x2="130" y2="160" stroke="#FF9900" stroke-width="1.2" marker-end="url(#arrow-orange)" class="flow-path"/>
+        <rect x="130" y="140" width="110" height="40" rx="6" fill="#0f172a" stroke="#FF9900" stroke-width="1.5"/>
+        <use href="#icon-pipe" x="136" y="147" width="14" height="14" style="color:#FF9900;"/>
+        <text x="154" y="157" fill="#e2e8f0" font-size="10">CHATS_PIPE</text>
+        <text x="154" y="171" fill="#FF9900" font-size="8">SQS &rarr; Auto</text>
+
+        <line x1="240" y1="160" x2="265" y2="160" stroke="#059669" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+        <rect x="265" y="140" width="110" height="40" rx="6" fill="#0f172a" stroke="#059669" stroke-width="1.5"/>
+        <use href="#icon-stage" x="272" y="147" width="14" height="14" style="color:#059669;"/>
+        <text x="290" y="157" fill="#e2e8f0" font-size="10">DATA_STAGE</text>
+        <text x="290" y="171" fill="#94a3b8" font-size="9">COPY INTO</text>
+
+        <line x1="375" y1="160" x2="600" y2="160" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+        <rect x="600" y="140" width="160" height="40" rx="6" fill="#0f172a" stroke="#8B5CF6" stroke-width="1.5"/>
+        <use href="#icon-table" x="608" y="147" width="14" height="14" style="color:#8B5CF6;"/>
+        <text x="626" y="157" fill="#e2e8f0" font-size="10">CHAT_LOGS</text>
+        <text x="626" y="171" fill="#94a3b8" font-size="9">100 rows</text>
+
+        <line x1="760" y1="150" x2="810" y2="150" stroke="#EF4444" stroke-width="1.2" marker-end="url(#arrow-red)" class="flow-path"/>
+        <rect x="810" y="135" width="140" height="32" rx="6" fill="#0f172a" stroke="#EF4444" stroke-width="1.5"/>
+        <use href="#icon-search" x="816" y="141" width="14" height="14" style="color:#EF4444;"/>
+        <text x="834" y="155" fill="#e2e8f0" font-size="10">CHAT_SEARCH</text>
+
+        <line x1="950" y1="151" x2="1000" y2="151" stroke="#F59E0B" stroke-width="1.2" marker-end="url(#arrow-amber)" class="flow-path"/>
+        <rect x="1000" y="135" width="180" height="32" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#icon-agent" x="1006" y="141" width="14" height="14" style="color:#F59E0B;"/>
+        <text x="1024" y="155" fill="#e2e8f0" font-size="10">Agent(ChatSearch)</text>
+
+        <!-- Chat → Analyst branch -->
+        <line x1="760" y1="170" x2="810" y2="175" stroke="#EF4444" stroke-width="1.2" marker-end="url(#arrow-red)" class="flow-path"/>
+        <rect x="810" y="173" width="140" height="32" rx="6" fill="#0f172a" stroke="#EF4444" stroke-width="1.5"/>
+        <use href="#icon-search" x="816" y="179" width="14" height="14" style="color:#EF4444;"/>
+        <text x="834" y="193" fill="#e2e8f0" font-size="10">Cortex Analyst</text>
+
+        <line x1="950" y1="189" x2="1000" y2="189" stroke="#F59E0B" stroke-width="1.2" marker-end="url(#arrow-amber)" class="flow-path"/>
+        <rect x="1000" y="173" width="180" height="32" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#icon-agent" x="1006" y="179" width="14" height="14" style="color:#F59E0B;"/>
+        <text x="1024" y="193" fill="#e2e8f0" font-size="10">Agent(Analyst)</text>
+
+        <!-- ═══ ROW 3: Audio Pipeline (complex) ═══ -->
+        <rect x="10" y="240" width="100" height="40" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#icon-audio" x="16" y="246" width="16" height="16" style="color:#F59E0B;"/>
+        <text x="36" y="257" fill="#e2e8f0" font-size="10">calls_data/</text>
+        <text x="36" y="271" fill="#94a3b8" font-size="9">*.wav</text>
+
+        <line x1="110" y1="260" x2="130" y2="260" stroke="#FF9900" stroke-width="1.2" marker-end="url(#arrow-orange)" class="flow-path"/>
+        <rect x="130" y="240" width="110" height="40" rx="6" fill="#0f172a" stroke="#FF9900" stroke-width="1.5"/>
+        <use href="#icon-pipe" x="136" y="247" width="14" height="14" style="color:#FF9900;"/>
+        <text x="154" y="257" fill="#e2e8f0" font-size="10">AUDIO_PIPE</text>
+        <text x="154" y="271" fill="#FF9900" font-size="8">SQS &rarr; Auto</text>
+
+        <line x1="240" y1="260" x2="265" y2="260" stroke="#059669" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+        <rect x="265" y="240" width="110" height="40" rx="6" fill="#0f172a" stroke="#059669" stroke-width="1.5"/>
+        <use href="#icon-stage" x="272" y="247" width="14" height="14" style="color:#059669;"/>
+        <text x="290" y="257" fill="#e2e8f0" font-size="10">CS_CALLS</text>
+        <text x="290" y="271" fill="#94a3b8" font-size="9">COPY FILES</text>
+
+        <line x1="375" y1="260" x2="410" y2="260" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+        <rect x="410" y="240" width="160" height="40" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#logo-cortex" x="416" y="247" width="14" height="14"/>
+        <text x="434" y="257" fill="#e2e8f0" font-size="10">AI_TRANSCRIBE</text>
+        <text x="434" y="271" fill="#94a3b8" font-size="9">Speech-to-Text</text>
+
+        <line x1="570" y1="260" x2="600" y2="260" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+        <rect x="600" y="240" width="160" height="40" rx="6" fill="#0f172a" stroke="#8B5CF6" stroke-width="1.5"/>
+        <use href="#icon-table" x="608" y="247" width="14" height="14" style="color:#8B5CF6;"/>
+        <text x="626" y="257" fill="#e2e8f0" font-size="10">TRANSCRIPTS</text>
+        <text x="626" y="271" fill="#94a3b8" font-size="9">FLATTEN &rarr; 101 rows</text>
+
+        <!-- Transcripts → AI_TRANSLATE -->
+        <line x1="680" y1="280" x2="680" y2="310" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+        <rect x="600" y="310" width="160" height="40" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#logo-cortex" x="608" y="317" width="14" height="14"/>
+        <text x="626" y="327" fill="#e2e8f0" font-size="10">AI_TRANSLATE</text>
+        <text x="626" y="341" fill="#94a3b8" font-size="9">TRANSLATED_RECORDS</text>
+
+        <!-- TRANSLATED → 3 AI functions merge -->
+        <line x1="680" y1="350" x2="680" y2="380" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+
+        <!-- AI_SENTIMENT box -->
+        <rect x="410" y="380" width="120" height="34" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#logo-cortex" x="416" y="386" width="14" height="14"/>
+        <text x="434" y="401" fill="#e2e8f0" font-size="10">AI_SENTIMENT</text>
+        <!-- AI_CLASSIFY box -->
+        <rect x="540" y="380" width="120" height="34" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#logo-cortex" x="546" y="386" width="14" height="14"/>
+        <text x="564" y="401" fill="#e2e8f0" font-size="10">AI_CLASSIFY</text>
+        <!-- AI_COMPLETE box -->
+        <rect x="670" y="380" width="120" height="34" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#logo-cortex" x="676" y="386" width="14" height="14"/>
+        <text x="694" y="401" fill="#e2e8f0" font-size="10">AI_COMPLETE</text>
+
+        <!-- Fan-out lines from TRANSLATED -->
+        <line x1="645" y1="370" x2="470" y2="380" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>
+        <line x1="680" y1="370" x2="600" y2="380" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>
+        <line x1="715" y1="370" x2="730" y2="380" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>
+
+        <!-- Merge into SUMMARIZED_RECORDS -->
+        <line x1="470" y1="414" x2="645" y2="440" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>
+        <line x1="600" y1="414" x2="660" y2="440" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>
+        <line x1="730" y1="414" x2="690" y2="440" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>
+
+        <rect x="600" y="440" width="160" height="40" rx="6" fill="#0f172a" stroke="#8B5CF6" stroke-width="1.5"/>
+        <use href="#icon-table" x="608" y="447" width="14" height="14" style="color:#8B5CF6;"/>
+        <text x="626" y="457" fill="#e2e8f0" font-size="10">SUMMARIZED_RECORDS</text>
+        <text x="626" y="471" fill="#94a3b8" font-size="9">101 rows</text>
+
+        <!-- SUMMARIZED → CX_SEARCH -->
+        <line x1="760" y1="450" x2="810" y2="450" stroke="#EF4444" stroke-width="1.2" marker-end="url(#arrow-red)" class="flow-path"/>
+        <rect x="810" y="435" width="140" height="32" rx="6" fill="#0f172a" stroke="#EF4444" stroke-width="1.5"/>
+        <use href="#icon-search" x="816" y="441" width="14" height="14" style="color:#EF4444;"/>
+        <text x="834" y="455" fill="#e2e8f0" font-size="10">CX_SEARCH</text>
+
+        <line x1="950" y1="451" x2="1000" y2="451" stroke="#F59E0B" stroke-width="1.2" marker-end="url(#arrow-amber)" class="flow-path"/>
+        <rect x="1000" y="435" width="180" height="32" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#icon-agent" x="1006" y="441" width="14" height="14" style="color:#F59E0B;"/>
+        <text x="1024" y="455" fill="#e2e8f0" font-size="10">Agent(CallSearch)</text>
+
+        <!-- SUMMARIZED → Analyst branch -->
+        <line x1="760" y1="470" x2="810" y2="478" stroke="#EF4444" stroke-width="1.2" marker-end="url(#arrow-red)" class="flow-path"/>
+        <rect x="810" y="475" width="140" height="32" rx="6" fill="#0f172a" stroke="#EF4444" stroke-width="1.5"/>
+        <use href="#icon-search" x="816" y="481" width="14" height="14" style="color:#EF4444;"/>
+        <text x="834" y="495" fill="#e2e8f0" font-size="10">Cortex Analyst</text>
+
+        <line x1="950" y1="491" x2="1000" y2="491" stroke="#F59E0B" stroke-width="1.2" marker-end="url(#arrow-amber)" class="flow-path"/>
+        <rect x="1000" y="475" width="180" height="32" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#icon-agent" x="1006" y="481" width="14" height="14" style="color:#F59E0B;"/>
+        <text x="1024" y="495" fill="#e2e8f0" font-size="10">Agent(Analyst)</text>
+
+        <!-- ═══ ROW 4: PDF Pipeline ═══ -->
+        <rect x="10" y="550" width="100" height="40" rx="6" fill="#0f172a" stroke="#8B5CF6" stroke-width="1.5"/>
+        <use href="#icon-pdf" x="16" y="556" width="16" height="16" style="color:#8B5CF6;"/>
+        <text x="36" y="567" fill="#e2e8f0" font-size="10">documents/</text>
+        <text x="36" y="581" fill="#94a3b8" font-size="9">*.pdf</text>
+
+        <line x1="110" y1="570" x2="130" y2="570" stroke="#FF9900" stroke-width="1.2" marker-end="url(#arrow-orange)" class="flow-path"/>
+        <rect x="130" y="550" width="110" height="40" rx="6" fill="#0f172a" stroke="#FF9900" stroke-width="1.5"/>
+        <use href="#icon-pipe" x="136" y="557" width="14" height="14" style="color:#FF9900;"/>
+        <text x="154" y="567" fill="#e2e8f0" font-size="10">DOCS_PIPE</text>
+        <text x="154" y="581" fill="#FF9900" font-size="8">SQS &rarr; Auto</text>
+
+        <line x1="240" y1="570" x2="265" y2="570" stroke="#059669" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+        <rect x="265" y="550" width="110" height="40" rx="6" fill="#0f172a" stroke="#059669" stroke-width="1.5"/>
+        <use href="#icon-stage" x="272" y="557" width="14" height="14" style="color:#059669;"/>
+        <text x="290" y="567" fill="#e2e8f0" font-size="10">CS_DOCS</text>
+        <text x="290" y="581" fill="#94a3b8" font-size="9">COPY FILES</text>
+
+        <line x1="375" y1="570" x2="410" y2="570" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+        <rect x="410" y="550" width="160" height="40" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#logo-cortex" x="416" y="557" width="14" height="14"/>
+        <text x="434" y="567" fill="#e2e8f0" font-size="10">AI_PARSE_DOCUMENT</text>
+        <text x="434" y="581" fill="#94a3b8" font-size="9">PDF Extraction</text>
+
+        <line x1="570" y1="570" x2="600" y2="570" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow)" class="flow-path"/>
+        <rect x="600" y="550" width="160" height="40" rx="6" fill="#0f172a" stroke="#8B5CF6" stroke-width="1.5"/>
+        <use href="#icon-view" x="608" y="557" width="14" height="14" style="color:#8B5CF6;"/>
+        <text x="626" y="567" fill="#e2e8f0" font-size="10">PARSED_PDFS_FLAT</text>
+        <text x="626" y="581" fill="#94a3b8" font-size="9">View (per-page)</text>
+
+        <line x1="760" y1="570" x2="810" y2="570" stroke="#EF4444" stroke-width="1.2" marker-end="url(#arrow-red)" class="flow-path"/>
+        <rect x="810" y="555" width="140" height="32" rx="6" fill="#0f172a" stroke="#EF4444" stroke-width="1.5"/>
+        <use href="#icon-search" x="816" y="561" width="14" height="14" style="color:#EF4444;"/>
+        <text x="834" y="575" fill="#e2e8f0" font-size="10">PDF_SEARCH</text>
+
+        <line x1="950" y1="571" x2="1000" y2="571" stroke="#F59E0B" stroke-width="1.2" marker-end="url(#arrow-amber)" class="flow-path"/>
+        <rect x="1000" y="555" width="180" height="32" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.5"/>
+        <use href="#icon-agent" x="1006" y="561" width="14" height="14" style="color:#F59E0B;"/>
+        <text x="1024" y="575" fill="#e2e8f0" font-size="10">Agent(DocSearch)</text>
+
+        <!-- ═══ BOTTOM: Streamlit convergence ═══ -->
+        <!-- Converging lines to Streamlit -->
+        <line x1="1090" y1="110" x2="1090" y2="640" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3" opacity="0.3"/>
+        <line x1="1090" y1="640" x2="650" y2="670" stroke="#06B6D4" stroke-width="1.5" marker-end="url(#arrow)" class="flow-path"/>
+
+        <rect x="510" y="655" width="280" height="46" rx="10" fill="#0f172a" stroke="#06B6D4" stroke-width="2"/>
+        <use href="#logo-streamlit" x="520" y="664" width="22" height="22"/>
+        <text x="548" y="676" fill="#e2e8f0" font-size="12" font-weight="600">SUPPORT_ASSISTANT</text>
+        <text x="548" y="692" fill="#94a3b8" font-size="10">Streamlit in Snowflake &mdash; Home | Tickets | Chats | Assistant</text>
+
+        <!-- Legend -->
+        <g transform="translate(10,650)">
+          <rect width="14" height="14" rx="3" fill="none" stroke="#3B82F6" stroke-width="1.5"/>
+          <text x="20" y="11" fill="#94a3b8" font-size="9">Source</text>
+          <rect x="65" width="14" height="14" rx="3" fill="none" stroke="#FF9900" stroke-width="1.5"/>
+          <text x="85" y="11" fill="#FF9900" font-size="9">Snowpipe</text>
+          <rect x="145" width="14" height="14" rx="3" fill="none" stroke="#059669" stroke-width="1.5"/>
+          <text x="165" y="11" fill="#94a3b8" font-size="9">Stage</text>
+          <rect x="200" width="14" height="14" rx="3" fill="none" stroke="#F59E0B" stroke-width="1.5"/>
+          <text x="220" y="11" fill="#94a3b8" font-size="9">Cortex AI</text>
+          <rect x="280" width="14" height="14" rx="3" fill="none" stroke="#8B5CF6" stroke-width="1.5"/>
+          <text x="300" y="11" fill="#94a3b8" font-size="9">Table</text>
+          <rect x="340" width="14" height="14" rx="3" fill="none" stroke="#EF4444" stroke-width="1.5"/>
+          <text x="360" y="11" fill="#94a3b8" font-size="9">Search</text>
+          <rect x="405" width="14" height="14" rx="3" fill="none" stroke="#F59E0B" stroke-width="1.5"/>
+          <text x="425" y="11" fill="#94a3b8" font-size="9">Agent</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ SERVICES ═══════════════════════════════ -->
+<section id="services">
+  <div class="container">
+    <h2><span class="section-num">11</span> Service Reference</h2>
+    <p class="section-subtitle">All Snowflake services and objects used across the pipeline.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Service</th><th>Symbol / Name</th><th>Purpose in Pipeline</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="badge blue">Infrastructure</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#icon-integration"/></svg></span> <code>USE1_STORAGE1_INT</code></td><td>Secure, credential-free S3 access via IAM role</td></tr>
+          <tr><td><span class="badge blue">Infrastructure</span></td><td><span class="inline-logo"><svg width="14" height="14" style="color:#059669;"><use href="#icon-stage"/></svg></span> <code>DATA_STAGE</code></td><td>External stage: landing zone for all raw data</td></tr>
+          <tr><td><span class="badge blue">Infrastructure</span></td><td><span class="inline-logo"><svg width="14" height="14" style="color:#059669;"><use href="#icon-stage"/></svg></span> <code>CS_CALLS</code>, <code>CS_DOCS</code>, <code>SUPPORT_HUB_STAGE</code></td><td>Internal stages for AI-processed files and models</td></tr>
+          <tr><td><span class="badge blue">Infrastructure</span></td><td><span class="inline-logo"><svg width="14" height="14" style="color:#3B82F6;"><use href="#icon-csv"/></svg></span> <code>CSV_FORMAT</code></td><td>File format: parsing rules for CSV loading</td></tr>
+          <tr><td><span class="badge green">Data Loading</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-snowflake"/></svg></span> <code>COPY INTO</code></td><td>Bulk-loads CSV files into tables</td></tr>
+          <tr><td><span class="badge green">Data Loading</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-snowflake"/></svg></span> <code>COPY FILES</code></td><td>Copies files between stages (external &rarr; internal)</td></tr>
+          <tr><td><span class="badge green" style="background:rgba(255,153,0,0.15);color:#FF9900;border-color:rgba(255,153,0,0.3);">Snowpipe</span></td><td><span class="inline-logo"><svg width="14" height="14" style="color:#FF9900;"><use href="#icon-pipe"/></svg></span> <code>TICKETS_PIPE</code>, <code>CHATS_PIPE</code></td><td>Auto-ingest CSV files into tables via SQS notifications</td></tr>
+          <tr><td><span class="badge green" style="background:rgba(255,153,0,0.15);color:#FF9900;border-color:rgba(255,153,0,0.3);">Snowpipe</span></td><td><span class="inline-logo"><svg width="14" height="14" style="color:#FF9900;"><use href="#icon-pipe"/></svg></span> <code>AUDIO_PIPE</code>, <code>DOCS_PIPE</code></td><td>Auto-ingest files to internal stages via SQS notifications</td></tr>
+          <tr><td><span class="badge green" style="background:rgba(255,153,0,0.15);color:#FF9900;border-color:rgba(255,153,0,0.3);">Snowpipe</span></td><td><span class="inline-logo"><svg width="14" height="14" style="color:#FF9900;"><use href="#icon-sqs"/></svg></span> SQS Notifications</td><td>S3 event notifications (<code>s3:ObjectCreated:*</code>) trigger Snowpipe loading</td></tr>
+          <tr><td><span class="badge green">Data Loading</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-snowflake"/></svg></span> <code>DIRECTORY()</code></td><td>Lists files in a stage with metadata</td></tr>
+          <tr><td><span class="badge green">Data Loading</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-snowflake"/></svg></span> Change Tracking</td><td>Enables incremental Cortex Search index refresh</td></tr>
+          <tr><td><span class="badge amber">Cortex AI</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-cortex"/></svg></span> <code>AI_TRANSCRIBE</code></td><td>Speech-to-text with speaker diarization</td></tr>
+          <tr><td><span class="badge amber">Cortex AI</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-cortex"/></svg></span> <code>AI_TRANSLATE</code></td><td>Multilingual text translation</td></tr>
+          <tr><td><span class="badge amber">Cortex AI</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-cortex"/></svg></span> <code>AI_SENTIMENT</code></td><td>Emotional tone analysis</td></tr>
+          <tr><td><span class="badge amber">Cortex AI</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-cortex"/></svg></span> <code>AI_CLASSIFY</code></td><td>Zero-shot text categorization</td></tr>
+          <tr><td><span class="badge amber">Cortex AI</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-cortex"/></svg></span> <code>AI_COMPLETE</code></td><td>LLM text generation (summarization)</td></tr>
+          <tr><td><span class="badge amber">Cortex AI</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-cortex"/></svg></span> <code>AI_PARSE_DOCUMENT</code></td><td>PDF/document text extraction with OCR</td></tr>
+          <tr><td><span class="badge green">SQL</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-snowflake"/></svg></span> <code>FLATTEN</code></td><td>Explodes VARIANT arrays into rows</td></tr>
+          <tr><td><span class="badge purple">Search</span></td><td><span class="inline-logo"><svg width="14" height="14" style="color:#EF4444;"><use href="#icon-search"/></svg></span> Cortex Search</td><td>Semantic vector search with embedding models</td></tr>
+          <tr><td><span class="badge purple">Search</span></td><td><span class="inline-logo"><svg width="14" height="14" style="color:#EF4444;"><use href="#icon-search"/></svg></span> Cortex Analyst</td><td>Text-to-SQL via semantic model YAML</td></tr>
+          <tr><td><span class="badge red">Agent</span></td><td><span class="inline-logo"><svg width="14" height="14" style="color:#F59E0B;"><use href="#icon-agent"/></svg></span> Cortex Agent</td><td>LLM-powered tool orchestration</td></tr>
+          <tr><td><span class="badge blue">Deployment</span></td><td><span class="inline-logo"><svg width="14" height="14" style="color:#e2e8f0;"><use href="#logo-github"/></svg></span> Git Repository</td><td>Syncs code from GitHub for deployment</td></tr>
+          <tr><td><span class="badge blue">Deployment</span></td><td><span class="inline-logo"><svg width="14" height="14"><use href="#logo-streamlit"/></svg></span> Streamlit in Snowflake</td><td>Python web application hosting</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Object Inventory</h3>
+    <div class="grid-4" style="margin-top:16px;">
+      <div class="stat-card">
+        <div class="stat-value">1</div>
+        <div class="stat-label">Database</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">1</div>
+        <div class="stat-label">Schema</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">1</div>
+        <div class="stat-label">Warehouse</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">1</div>
+        <div class="stat-label">Role</div>
+      </div>
+    </div>
+    <div class="grid-4" style="margin-top:12px;">
+      <div class="stat-card">
+        <div class="stat-value">8</div>
+        <div class="stat-label">Pipeline Tables</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">1</div>
+        <div class="stat-label">View</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">6</div>
+        <div class="stat-label">Stages</div>
+      </div>
+      <div class="stat-card" style="border-color:#FF9900;">
+        <div class="stat-value" style="color:#FF9900;">4</div>
+        <div class="stat-label">Snowpipes</div>
+      </div>
+    </div>
+    <div class="grid-4" style="margin-top:12px;">
+      <div class="stat-card">
+        <div class="stat-value">4</div>
+        <div class="stat-label">Search Services</div>
+      </div>
+    </div>
+    <div class="grid-4" style="margin-top:12px;">
+      <div class="stat-card">
+        <div class="stat-value">1</div>
+        <div class="stat-label">Agent</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">1</div>
+        <div class="stat-label">Git Repository</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">1</div>
+        <div class="stat-label">API Integration</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">1</div>
+        <div class="stat-label">Streamlit App</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ SECURITY ═══════════════════════════════ -->
+<section id="security">
+  <div class="container">
+    <h2><span class="section-num">12</span> Security Model</h2>
+    <p class="section-subtitle">Role-based access control and data security boundaries.</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h4 style="margin-top:0;">RBAC Hierarchy</h4>
+        <div class="rbac-graph-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 420" width="540" height="420">
+            <defs>
+              <marker id="rbac-arrow" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><path d="M0,0 L7,2.5 L0,5" fill="#64748b"/></marker>
+            </defs>
+
+            <!-- ACCOUNTADMIN node -->
+            <rect x="180" y="10" width="180" height="42" rx="8" fill="#0f172a" stroke="#EF4444" stroke-width="2"/>
+            <use href="#icon-role" x="190" y="18" width="20" height="20" style="color:#EF4444;"/>
+            <text x="216" y="28" fill="#e2e8f0" font-size="12" font-weight="600">ACCOUNTADMIN</text>
+            <text x="216" y="42" fill="#94a3b8" font-size="9">Creates DB, WH, ROLE, API INT</text>
+
+            <!-- Line: ACCOUNTADMIN → SUPPORT_AGENT_RL -->
+            <line x1="270" y1="52" x2="270" y2="80" stroke="#64748b" stroke-width="1.5" marker-end="url(#rbac-arrow)"/>
+            <text x="278" y="72" fill="#94a3b8" font-size="8" font-style="italic">GRANT ROLE</text>
+
+            <!-- SUPPORT_AGENT_RL node -->
+            <rect x="150" y="82" width="240" height="42" rx="8" fill="#0f172a" stroke="#3B82F6" stroke-width="2"/>
+            <use href="#icon-role" x="160" y="90" width="20" height="20" style="color:#3B82F6;"/>
+            <text x="186" y="100" fill="#e2e8f0" font-size="12" font-weight="600">SUPPORT_AGENT_RL</text>
+            <text x="186" y="114" fill="#94a3b8" font-size="9">Primary application role</text>
+
+            <!-- Fan-out from SUPPORT_AGENT_RL to grants -->
+            <!-- Line to Warehouse grants -->
+            <line x1="200" y1="124" x2="100" y2="165" stroke="#64748b" stroke-width="1" stroke-dasharray="4 3"/>
+            <!-- Line to Database grants -->
+            <line x1="250" y1="124" x2="250" y2="165" stroke="#64748b" stroke-width="1" stroke-dasharray="4 3"/>
+            <!-- Line to Schema grants -->
+            <line x1="310" y1="124" x2="400" y2="165" stroke="#64748b" stroke-width="1" stroke-dasharray="4 3"/>
+
+            <!-- Grant: Warehouse -->
+            <rect x="10" y="165" width="180" height="56" rx="6" fill="#0f172a" stroke="#059669" stroke-width="1.2"/>
+            <use href="#icon-warehouse" x="18" y="172" width="16" height="16" style="color:#059669;"/>
+            <text x="40" y="182" fill="#e2e8f0" font-size="10" font-weight="500">SUPPORT_AGENT_WH</text>
+            <text x="22" y="198" fill="#94a3b8" font-size="9">USAGE + OPERATE</text>
+            <text x="22" y="212" fill="#64748b" font-size="8">Warehouse grants</text>
+
+            <!-- Grant: Database -->
+            <rect x="200" y="165" width="140" height="56" rx="6" fill="#0f172a" stroke="#8B5CF6" stroke-width="1.2"/>
+            <use href="#logo-snowflake" x="208" y="172" width="16" height="16"/>
+            <text x="230" y="182" fill="#e2e8f0" font-size="10" font-weight="500">SUPPORT_DB</text>
+            <text x="212" y="198" fill="#94a3b8" font-size="9">USAGE ON DATABASE</text>
+            <text x="212" y="212" fill="#64748b" font-size="8">Database grant</text>
+
+            <!-- Grant: Schema -->
+            <rect x="350" y="165" width="180" height="56" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.2"/>
+            <use href="#logo-snowflake" x="358" y="172" width="16" height="16"/>
+            <text x="380" y="182" fill="#e2e8f0" font-size="10" font-weight="500">SUPPORT_DB.RAW</text>
+            <text x="362" y="198" fill="#94a3b8" font-size="9">ALL PRIVILEGES + CREATE</text>
+            <text x="362" y="212" fill="#64748b" font-size="8">STREAMLIT, PIPE on SCHEMA</text>
+
+            <!-- Second row of grants -->
+            <line x1="200" y1="124" x2="100" y2="255" stroke="#64748b" stroke-width="1" stroke-dasharray="4 3"/>
+            <line x1="340" y1="124" x2="340" y2="255" stroke="#64748b" stroke-width="1" stroke-dasharray="4 3"/>
+
+            <!-- Grant: Cortex User -->
+            <rect x="10" y="255" width="220" height="48" rx="6" fill="#0f172a" stroke="#F59E0B" stroke-width="1.2"/>
+            <use href="#logo-cortex" x="18" y="263" width="16" height="16"/>
+            <text x="40" y="276" fill="#e2e8f0" font-size="10" font-weight="500">SNOWFLAKE.CORTEX_USER</text>
+            <text x="22" y="292" fill="#94a3b8" font-size="9">DATABASE ROLE grant (all AI functions)</text>
+
+            <!-- Grant: Git Integration -->
+            <rect x="250" y="255" width="280" height="48" rx="6" fill="#0f172a" stroke="#64748b" stroke-width="1.2"/>
+            <use href="#logo-github" x="258" y="263" width="16" height="16" style="color:#e2e8f0;"/>
+            <text x="280" y="276" fill="#e2e8f0" font-size="10" font-weight="500">SUPPORT_GIT_INTEGRATION</text>
+            <text x="262" y="292" fill="#94a3b8" font-size="9">USAGE ON INTEGRATION (GitHub API)</text>
+
+            <!-- Application: who uses the role -->
+            <line x1="270" y1="124" x2="270" y2="340" stroke="#06B6D4" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#rbac-arrow)"/>
+            <text x="278" y="338" fill="#06B6D4" font-size="8" font-style="italic">runs as</text>
+
+            <rect x="140" y="350" width="260" height="50" rx="10" fill="#0f172a" stroke="#06B6D4" stroke-width="2"/>
+            <use href="#logo-streamlit" x="150" y="360" width="22" height="22"/>
+            <text x="180" y="374" fill="#e2e8f0" font-size="12" font-weight="600">SUPPORT_ASSISTANT</text>
+            <text x="180" y="390" fill="#94a3b8" font-size="9">Streamlit App + Cortex Agent + Search Services</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4 style="margin-top:0;">Data Security Boundaries</h4>
+        <div class="table-wrap" style="margin-top:16px;">
+          <table>
+            <thead><tr><th>Boundary</th><th>Mechanism</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>S3 Access</strong></td>
+                <td>Storage integration with IAM role trust policy -- no credentials stored in Snowflake</td>
+              </tr>
+              <tr>
+                <td><strong>Snowpipe</strong></td>
+                <td>SQS notifications from S3 trigger auto-ingest; <code>CREATE PIPE</code> privilege required on schema</td>
+              </tr>
+              <tr>
+                <td><strong>AI Functions</strong></td>
+                <td><code>SNOWFLAKE.CORTEX_USER</code> database role grants access to all Cortex AI functions</td>
+              </tr>
+              <tr>
+                <td><strong>Git Access</strong></td>
+                <td>API integration with <code>API_ALLOWED_PREFIXES</code> restricting accessible repositories</td>
+              </tr>
+              <tr>
+                <td><strong>Application</strong></td>
+                <td>Streamlit app runs under <code>SUPPORT_AGENT_RL</code> role with schema-scoped privileges</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ FOOTER ═══════════════════════════════ -->
+<footer class="footer">
+  <strong>Support Hub Application</strong> &mdash; Data Pipeline Design Document<br>
+  Built on <strong>Snowflake Cortex AI</strong> &middot; 6 AI Functions &middot; 4 Snowpipes &middot; 4 Search Services &middot; 1 Agent &middot; Streamlit
+</footer>
+
+</body>
+</html>
